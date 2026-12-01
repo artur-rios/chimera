@@ -1,4 +1,4 @@
-FROM debian:12.15-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS build
+FROM debian:12.15-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS build
 
 # Renovate bumps the version, not the checksum: copy FLUTTER_SHA256 from Flutter's releases_linux.json with it,
 # and the same two lines in ci/flutter-env.sh.
