@@ -24,9 +24,12 @@ cd tests/web
 npm ci
 browsers=(chromium firefox webkit)
 npx playwright install "${browsers[@]}"
-# Playwright's workers default to half the host's processors; the check's own share when the agent sets one.
+# Playwright's workers default to half the host's processors, so half of what the check may use when the agent sets
+# a limit (YGG_CPUS): each worker is a browser rendering the Flutter build against a 30-second test timeout, and
+# YGG_CPUS is a ceiling the other checks running beside this one share, not a share of its own. With a worker per
+# CPU, a busy agent left each browser a fraction of one and timed tests out in every browser.
 workers=()
 if [ -n "${YGG_CPUS:-}" ]; then
-  workers=(--workers="$YGG_CPUS")
+  workers=(--workers="$(((YGG_CPUS + 1) / 2))")
 fi
 npx playwright test "${workers[@]}" "${browsers[@]/#/--project=}"
