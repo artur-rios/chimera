@@ -14,6 +14,11 @@
 #
 # Check it where the catalog is, in the yggdrasil checkout:
 #   python3 scripts/pipeline_config.py describe chimera <this repository's checkout>
+#
+# `paths` skips a check when no changed file can change its outcome: each lists the sources it builds and tests
+# (a workspace pub get resolves every member, so every pubspec), the fixtures its tests read, and the scripts it
+# runs. The other checks run on every change: analyze-and-test reads the whole tree (formatting, analysis, the
+# contract tests over the workflows, this file and the docs).
 
 checks:
   analyze-and-test:                      # format, analyze, boundaries, Dart and contract tests, Dart coverage
@@ -23,16 +28,25 @@ checks:
   browser-tests:                         # the release web build in Chromium, Firefox and WebKit (Playwright)
     image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
     run: ci/browser-tests.sh
+    paths: ["apps/chimera_gui/**", "packages/**", "tests/web/**", "tests/fixtures/**", "**/pubspec*",
+            "ci/browser-tests.sh", "ci/flutter-env.sh"]
   native-linux:                          # native GUI integration tests under Xvfb, Linux GUI and CLI release builds
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
     run: ci/native-linux.sh               # apt-installs the Linux desktop prerequisites (checks run as root)
+    paths: ["apps/chimera_gui/**", "apps/chimera_cli/**", "packages/**", "tests/fixtures/**", "**/pubspec*",
+            "tool/run_native_gui_tests.dart", "ci/native-linux.sh", "ci/apt-packages.sh", "ci/flutter-env.sh"]
   container:                             # the web image builds and answers its health contract
     image: docker:29.7.2-cli@sha256:3f4743208d2338c934d7b8bcfbe1bb54c0b2355c510ad5e0f31c0c4a54bd704e
     run: ci/container.sh
     docker: true                         # the CI engine's socket: the image is built and run by it
+    paths: ["apps/chimera_gui/**", "packages/**", "**/pubspec*", "deploy/web/**", ".dockerignore",
+            "tool/smoke_container.sh", "ci/container.sh"]
   accessibility-performance:             # semantic widget checks and the performance contracts
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
     run: ci/accessibility-performance.sh
+    paths: ["apps/chimera_gui/**", "apps/chimera_cli/**", "packages/**", "tests/performance/**", "tests/fixtures/**",
+            "docs/operations/accessibility-review.md", "**/pubspec*", "tool/run_performance_tests.dart",
+            "ci/accessibility-performance.sh", "ci/flutter-env.sh"]
     archive: "docs/operations/accessibility-review.md,tests/performance/acceptance_thresholds.json,evidence/accessibility-tests.txt,evidence/performance-tests.txt,apps/chimera_gui/coverage/lcov.info"
   cleanup-contract:                      # native build artifact cleanup
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8

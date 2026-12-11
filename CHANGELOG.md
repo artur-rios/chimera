@@ -5,6 +5,17 @@ Versioning and use tags in the form `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- The `analyze-and-test` check also runs the ReportGenerator coverage test
+  (it skipped there before) and builds the generated NuGet library, so it
+  covers everything the `build-contract`, `cleanup-contract`,
+  `evaluate-projects`, `generated-library`, `minimal-library` and
+  `version-contract` checks run. `browser-tests`, `native-linux`, `container`
+  and `accessibility-performance` are skipped when a change cannot affect
+  them, and the Dart, Flutter and Playwright test runs use the check's CPU
+  share when the build agent sets one.
+
 ## [0.1.3] - 2026-11-24
 
 ### Fixed

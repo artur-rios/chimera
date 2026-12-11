@@ -11,10 +11,15 @@ source ci/flutter-env.sh
 
 flutter pub get
 mkdir -p evidence
+# flutter test sizes its concurrency from the host's processors; the check's own share when the agent sets one.
+concurrency=()
+if [ -n "${YGG_CPUS:-}" ]; then
+  concurrency=(--concurrency="$YGG_CPUS")
+fi
 # The widget checks, then the GUI's other suites (the adapters and the pages' own), which no other check runs;
 # test/performance is the performance contracts' below.
 (
   cd apps/chimera_gui
-  flutter test --coverage test/widgets test/adapters test/*_test.dart 2>&1 | tee ../../evidence/accessibility-tests.txt
+  flutter test --coverage "${concurrency[@]}" test/widgets test/adapters test/*_test.dart 2>&1 | tee ../../evidence/accessibility-tests.txt
 )
 dart run melos run test:performance 2>&1 | tee evidence/performance-tests.txt

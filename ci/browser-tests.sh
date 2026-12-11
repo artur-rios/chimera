@@ -24,4 +24,9 @@ cd tests/web
 npm ci
 browsers=(chromium firefox webkit)
 npx playwright install "${browsers[@]}"
-npx playwright test "${browsers[@]/#/--project=}"
+# Playwright's workers default to half the host's processors; the check's own share when the agent sets one.
+workers=()
+if [ -n "${YGG_CPUS:-}" ]; then
+  workers=(--workers="$YGG_CPUS")
+fi
+npx playwright test "${workers[@]}" "${browsers[@]/#/--project=}"
