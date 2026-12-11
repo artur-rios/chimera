@@ -33,7 +33,7 @@ records independent expected content for all eleven generated files. The
 acceptance command `dart run tool/verify_dotnet_library.dart` creates a temporary
 repository, restores, builds, tests and packs it, then removes the temporary
 output. Set `CHIMERA_DOTNET_RESTORE_SOURCE` to an existing local feed directory to
-verify using cached packages without a remote source. The `generated-library`
-Jenkins check (`ci/generated-library.sh`) runs these checks on Linux and the
+verify using cached packages without a remote source. The `analyze-and-test`
+Jenkins check (`ci/analyze-and-test.sh`) runs these checks on Linux and the
 workflow `.github/workflows/dotnet-library-scaffold.yml` on Windows, with .NET 10.
 Those verification commands are never part of generation.

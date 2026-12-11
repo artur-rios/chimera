@@ -154,12 +154,6 @@ systems:
           - native-linux
           - container
           - accessibility-performance
-          - cleanup-contract
-          - generated-library
-          - evaluate-projects
-          - version-contract
-          - build-contract
-          - minimal-library
         actionsChecks:
           - Safari
           - Native (windows)

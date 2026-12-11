@@ -7,11 +7,11 @@
 # real projects), Node (a compiled-JavaScript boundary test) and Python with PyYAML (the Yggdrasil contract test).
 # The image is the .NET SDK's; the others are fetched, checksum-pinned, by the scripts sourced below.
 #
-# The package and CLI suites below include every test file the build-contract, cleanup-contract,
-# evaluate-projects, generated-library, minimal-library and version-contract checks run. ReportGenerator is
-# installed as build-contract installs it, so its real-coverage integration test runs here instead of skipping,
-# and the generated NuGet library is restored, built, tested and packed as generated-library does: with that,
-# those six checks only repeat this one.
+# The package and CLI suites below include every test file of the six .NET contract workflows (dotnet-clean,
+# dotnet-library-scaffold, dotnet-project, dotnet-version, dotnet-workflows and minimal-dotnet-library), whose
+# Linux legs this check is: their Windows legs stay GitHub Actions jobs. ReportGenerator is installed, so the
+# real-coverage integration test runs instead of skipping, and the generated NuGet library is restored, built,
+# tested and packed.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -44,7 +44,7 @@ mkdir -p evidence
 dart test "${concurrency[@]}" test 2>&1 | tee evidence/unit-tests.txt
 dart run melos run test:deployment 2>&1 | tee evidence/deployment-tests.txt
 
-# ReportGenerator on PATH, as build-contract installs it: without it the package suites' real-coverage test
+# ReportGenerator on PATH: without it the package suites' real-coverage test
 # (dotnet_test_integration_test.dart) skips.
 # renovate: datasource=nuget depName=dotnet-reportgenerator-globaltool
 REPORTGENERATOR_VERSION=5.6.1
@@ -70,5 +70,5 @@ dart run coverage:format_coverage \
   --lcov \
   --out=coverage/dart/lcov.info
 
-# The generated NuGet library, built with the real SDK (generated-library's last step).
+# The generated NuGet library, built with the real SDK (dotnet-library-scaffold.yml's last step).
 dart run tool/verify_dotnet_library.dart

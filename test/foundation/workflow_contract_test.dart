@@ -12,12 +12,6 @@ const List<String> _checks = <String>[
   'native-linux',
   'container',
   'accessibility-performance',
-  'cleanup-contract',
-  'generated-library',
-  'evaluate-projects',
-  'version-contract',
-  'build-contract',
-  'minimal-library',
 ];
 
 const List<String> _actionsChecks = <String>[
