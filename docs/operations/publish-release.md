@@ -65,9 +65,8 @@ The pull request must remain open unless all of these are successful:
 - `branch-policy`: Yggdrasil's ancestry and unused-tag rules, then Chimera's
   source readiness and catalog contract (`ci/branch-policy.sh`);
 - every Jenkins check of `yggdrasil.yml` (`analyze-and-test`, `browser-tests`,
-  `native-linux`, `container`, `accessibility-performance`, `cleanup-contract`,
-  `generated-library`, `evaluate-projects`, `version-contract`,
-  `build-contract`, `minimal-library`) and every GitHub Actions job the catalog
+  `native-linux`, `container`, `accessibility-performance`) and every GitHub
+  Actions job the catalog
   lists in `actionsChecks`, which Jenkins copies from the mirror;
 - every Yggdrasil deployment status and the required production approval.
 

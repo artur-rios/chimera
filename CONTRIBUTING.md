@@ -41,9 +41,9 @@ dry runs and the release-sidecar tests.
 
 Pull requests must pass `branch-policy` and the Jenkins checks of
 [`yggdrasil.yml`](yggdrasil.yml): `analyze-and-test`, `browser-tests`,
-`native-linux`, `container`, `accessibility-performance`, `cleanup-contract`,
-`generated-library`, `evaluate-projects`, `version-contract`, `build-contract`,
-and `minimal-library`. Each runs `ci/<name>.sh` in a pinned image, which you can
+`native-linux`, `container`, and `accessibility-performance`; `analyze-and-test`
+also runs the Linux half of the .NET contract workflows. Each runs
+`ci/<name>.sh` in a pinned image, which you can
 run yourself from the repository's root. They must also pass the GitHub Actions
 jobs that run on the mirror, which Jenkins copies onto the pull request: `Safari`,
 `Native (windows)`, `Artifact cleanup (windows-latest)`,

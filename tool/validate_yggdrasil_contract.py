@@ -22,12 +22,6 @@ REQUIRED_CHECKS = [
     "native-linux",
     "container",
     "accessibility-performance",
-    "cleanup-contract",
-    "generated-library",
-    "evaluate-projects",
-    "version-contract",
-    "build-contract",
-    "minimal-library",
 ]
 # The Windows and macOS jobs that stay GitHub Actions workflows, exactly as GitHub reports them.
 REQUIRED_ACTIONS_CHECKS = [

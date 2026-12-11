@@ -13,7 +13,7 @@ permissions:
 jobs:
   cleanup-contract:
     # The Windows leg of the old ubuntu/windows matrix, under the name GitHub reported for it (the catalog's
-    # actionsCheck); the Linux leg is a Jenkins check now (yggdrasil.yml).
+    # actionsCheck); the Linux leg runs in the Jenkins check analyze-and-test (ci/analyze-and-test.sh).
     name: Artifact cleanup (windows-latest)
     runs-on: windows-latest
     steps:
