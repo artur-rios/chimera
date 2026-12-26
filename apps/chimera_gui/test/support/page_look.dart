@@ -1,0 +1,177 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:chimera_gui/look.dart';
+import 'package:chimera_gui/result_panel.dart';
+import 'package:chimera_gui/tool_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// What a page drawn from the shared pieces (plan Tasks 4 to 8) shows, for
+/// the look tests of the pages that are not pinned by their behaviour
+/// tests: one helper per thing the recipe asks of every page.
+
+/// Pumps [app] in a window of [size] with text at [textScale] and the
+/// system in [brightness] (the theme follows the system), then settles.
+Future<void> pumpLook(
+  WidgetTester tester,
+  Widget app, {
+  Size size = const Size(768, 1024),
+  double textScale = 1,
+  Brightness brightness = Brightness.light,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  tester.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+}
+
+/// Brings [target] into view and taps it, then settles.
+Future<void> tapInView(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// The page is a [ToolPage] with its one scroll view, its primary action
+/// [submit] has the filled look (the accent behind its label), and its
+/// first control [first] starts under the bar's title.
+void expectToolPage(
+  WidgetTester tester, {
+  required Finder submit,
+  required Finder first,
+}) {
+  final theme = Theme.of(tester.element(submit));
+  final fill = tester
+      .widget<Material>(
+        find.descendant(of: submit, matching: find.byType(Material)).first,
+      )
+      .color;
+
+  expect(find.byType(ToolPage), findsOneWidget);
+  expect(find.byType(SingleChildScrollView), findsOneWidget);
+  expect(fill, theme.colorScheme.primary, reason: 'the primary action');
+  expect(
+    tester.getTopLeft(first).dx,
+    tester
+        .getTopLeft(
+          find
+              .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+              .first,
+        )
+        .dx,
+    reason: 'the content starts under the title',
+  );
+}
+
+/// [output] sits in a [ResultPanel] inside the result region [region] (not
+/// around it), and is set in the mono when [mono] is true, in the text face
+/// otherwise.
+void expectInPanel(
+  WidgetTester tester, {
+  required Finder region,
+  required Finder output,
+  bool mono = true,
+}) {
+  expect(
+    find.ancestor(of: output, matching: find.byType(ResultPanel)),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(of: region, matching: find.byType(ResultPanel)),
+    findsWidgets,
+  );
+  expect(
+    find.ancestor(of: region, matching: find.byType(ResultPanel)),
+    findsNothing,
+    reason: 'the panel is inside the result region, not around it',
+  );
+  expectMono(tester, output, mono: mono);
+}
+
+/// [text] (a `SelectableText` or a `Text`) is set in the mono when [mono]
+/// is true, in the text face otherwise.
+void expectMono(WidgetTester tester, Finder text, {bool mono = true}) {
+  final widget = tester.widget(text);
+  final style = switch (widget) {
+    SelectableText(:final style) => style,
+    Text(:final style) => style,
+    _ => throw StateError('not a text: $widget'),
+  };
+  if (mono) {
+    expect(style?.fontFamily, BifrostTextStyles.mono.fontFamily);
+  } else {
+    expect(style?.fontFamily, isNot(BifrostTextStyles.mono.fontFamily));
+  }
+}
+
+/// The first text of the result panel (its heading) is followed by
+/// [BifrostSpace.s8] before [content].
+void expectHeadingGap(WidgetTester tester, Finder content) {
+  final heading = find
+      .descendant(
+        of: find.ancestor(of: content, matching: find.byType(ResultPanel)),
+        matching: find.byType(Text),
+      )
+      .first;
+  expect(
+    tester.getTopLeft(content).dy - tester.getBottomLeft(heading).dy,
+    BifrostSpace.s8,
+  );
+}
+
+/// [line] (the page's own `Text`) is drawn in a [FailureLine], with no
+/// style of its own.
+void expectFailureLine(WidgetTester tester, Finder line) {
+  expect(
+    find.ancestor(of: line, matching: find.byType(FailureLine)),
+    findsOneWidget,
+  );
+  expect(tester.widget<Text>(line).style, isNull);
+}
+
+/// [line] (the page's own `Text`) is drawn in a [WarningLine], with no
+/// style of its own.
+void expectWarningLine(WidgetTester tester, Finder line) {
+  expect(
+    find.ancestor(of: line, matching: find.byType(WarningLine)),
+    findsOneWidget,
+  );
+  expect(tester.widget<Text>(line).style, isNull);
+}
+
+/// Each of [inputs] (a `TextField` or a form field, by name) is outlined by
+/// the theme: its decoration's border is the theme's.
+void expectThemeBorders(WidgetTester tester, Map<String, Finder> inputs) {
+  for (final MapEntry(key: name, value: input) in inputs.entries) {
+    final decorator = find
+        .descendant(of: input, matching: find.byType(InputDecorator))
+        .first;
+    expect(
+      tester.widget<InputDecorator>(decorator).decoration.border,
+      Theme.of(tester.element(decorator)).inputDecorationTheme.border,
+      reason: name,
+    );
+  }
+}
+
+/// [target] can be brought into view and nothing has overflowed.
+Future<void> expectReachable(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+
+  expect(target, findsOneWidget);
+  expect(tester.takeException(), isNull);
+}
+
+/// [button] is at least 48 by 48 (a touch target, as the theme draws it).
+void expectTouchSize(WidgetTester tester, Finder button, {String? reason}) {
+  final size = tester.getSize(button);
+  expect(size.width, greaterThanOrEqualTo(48), reason: reason);
+  expect(size.height, greaterThanOrEqualTo(48), reason: reason);
+}

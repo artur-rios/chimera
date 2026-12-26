@@ -37,7 +37,6 @@ void main() {
     'lib/jwt_inspect_page.dart': 'Task 6',
     'lib/qr_decode_page.dart': 'Task 6',
     'lib/qr_encode_page.dart': 'Task 6',
-    'lib/url_decode_page.dart': 'Task 6',
     // Task 7: data, text and the compare pages.
     'lib/cron_page.dart': 'Task 7',
     'lib/date_page.dart': 'Task 7',

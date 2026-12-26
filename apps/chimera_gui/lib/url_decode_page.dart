@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef UrlDecodeOperationService =
     OperationService<UrlDecodeOperationRequest, UrlDecodeOutput>;
@@ -283,174 +287,150 @@ final class _UrlDecodePageState extends State<UrlDecodePage> {
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    KeyedSubtree(
-                      key: ValueKey(_editorGeneration),
-                      child: TextField(
-                        key: const Key('url-decode-input'),
-                        controller: _inputController,
-                        focusNode: _inputFocus,
-                        autofocus: _editorGeneration == 0,
-                        enabled: !_busy,
-                        minLines: 3,
-                        maxLines: 8,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        onChanged: _textChanged,
-                        decoration: InputDecoration(
-                          labelText: _label('inputLabel'),
-                          border: const OutlineInputBorder(),
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _ordered(
-                        2,
-                        OutlinedButton.icon(
-                          key: const Key('url-decode-file'),
-                          onPressed: _busy ? null : _loadFile,
-                          icon: const Icon(Icons.file_open),
-                          label: Text(_label('fileAction')),
-                        ),
-                      ),
-                      _ordered(
-                        3,
-                        OutlinedButton.icon(
-                          key: const Key('url-decode-paste'),
-                          onPressed: _busy ? null : _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(_label('pasteAction')),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    4,
-                    ElevatedButton(
-                      key: const Key('url-decode-submit'),
-                      onPressed: _busy ? null : _decode,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('url-decode-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(notice, key: const Key('url-decode-notice')),
-                    ),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _ordered(
-                      5,
-                      Focus(
-                        focusNode: _resultFocus,
-                        child: Semantics(
-                          key: const Key('url-decode-result'),
-                          container: true,
-                          focusable: true,
-                          liveRegion: true,
-                          explicitChildNodes: true,
-                          role: SemanticsRole.region,
-                          label: _label('outputLabel'),
-                          value: _label('resultSuccess'),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                ExcludeSemantics(
-                                  child: Text(
-                                    _label('outputLabel'),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxHeight: 240,
-                                  ),
-                                  child: SingleChildScrollView(
-                                    child: SelectableText(
-                                      output.decoded,
-                                      key: const Key('url-decode-output'),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      6,
-                      OutlinedButton.icon(
-                        key: const Key('url-decode-copy'),
-                        onPressed: _busy ? null : _copy,
-                        icon: const Icon(Icons.copy),
-                        label: Text(_label('copyAction')),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      7,
-                      OutlinedButton.icon(
-                        key: const Key('url-decode-save'),
-                        onPressed: _busy ? null : _save,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(_label('saveAction')),
-                      ),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            KeyedSubtree(
+              key: ValueKey(_editorGeneration),
+              child: TextField(
+                key: const Key('url-decode-input'),
+                controller: _inputController,
+                focusNode: _inputFocus,
+                autofocus: _editorGeneration == 0,
+                enabled: !_busy,
+                minLines: 3,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                onChanged: _textChanged,
+                decoration: InputDecoration(
+                  labelText: _label('inputLabel'),
+                  alignLabelWithHint: true,
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: [
+              _ordered(
+                2,
+                OutlinedButton.icon(
+                  key: const Key('url-decode-file'),
+                  onPressed: _busy ? null : _loadFile,
+                  icon: const Icon(Icons.file_open),
+                  label: Text(_label('fileAction')),
+                ),
+              ),
+              _ordered(
+                3,
+                OutlinedButton.icon(
+                  key: const Key('url-decode-paste'),
+                  onPressed: _busy ? null : _paste,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(_label('pasteAction')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            4,
+            ElevatedButton(
+              key: const Key('url-decode-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _decode,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('url-decode-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('url-decode-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _ordered(
+              5,
+              Focus(
+                focusNode: _resultFocus,
+                child: Semantics(
+                  key: const Key('url-decode-result'),
+                  container: true,
+                  focusable: true,
+                  liveRegion: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.region,
+                  label: _label('outputLabel'),
+                  value: _label('resultSuccess'),
+                  child: ResultPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ExcludeSemantics(
+                          child: Text(
+                            _label('outputLabel'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        const SizedBox(height: BifrostSpace.s8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 240),
+                          child: SingleChildScrollView(
+                            child: SelectableText(
+                              output.decoded,
+                              key: const Key('url-decode-output'),
+                              style: monoOf(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              6,
+              OutlinedButton.icon(
+                key: const Key('url-decode-copy'),
+                onPressed: _busy ? null : _copy,
+                icon: const Icon(Icons.copy),
+                label: Text(_label('copyAction')),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              7,
+              OutlinedButton.icon(
+                key: const Key('url-decode-save'),
+                onPressed: _busy ? null : _save,
+                icon: const Icon(Icons.save_alt),
+                label: Text(_label('saveAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );
