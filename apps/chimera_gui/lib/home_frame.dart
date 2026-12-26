@@ -185,7 +185,14 @@ class HomePanels extends StatelessWidget {
 
 /// Two children side by side, [gap] apart, equally wide and both as tall as
 /// the taller one: each is laid out at its own height, then the shorter is
-/// laid out again at the taller's.
+/// laid out again at least as tall as the taller.
+///
+/// Neither child is ever given a tight height: a child laid out with tight
+/// constraints is a relayout boundary, so content that later grew inside
+/// it (a status line under a choice) would be laid out again in the old
+/// height, and overflow, without the pair being measured again. With a
+/// minimum height only, the child's growth lays the pair out again, and the
+/// other child is evened up.
 ///
 /// Not an `IntrinsicHeight` around a `Row`: a vertical `SegmentedButton`
 /// reports the height of one segment as its intrinsic height, not of all of
@@ -285,11 +292,27 @@ class _RenderEqualPair extends RenderBox
       child.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
       height = math.max(height, child.size.height);
     }
+    // Even up: a child shorter than the tallest is laid out again with the
+    // tallest's height as its minimum, until none is shorter (a child that
+    // answers taller than its minimum raises the bar for the other).
+    var even = false;
+    while (!even) {
+      even = true;
+      for (final child in children) {
+        if (child.size.height < height) {
+          child.layout(
+            BoxConstraints(minWidth: width, maxWidth: width, minHeight: height),
+            parentUsesSize: true,
+          );
+          if (child.size.height > height) {
+            height = child.size.height;
+            even = false;
+          }
+        }
+      }
+    }
     var x = 0.0;
     for (final child in children) {
-      if (child.size.height != height) {
-        child.layout(BoxConstraints.tight(Size(width, height)));
-      }
       final data = child.parentData! as _EqualPairParentData;
       data.offset = Offset(
         _textDirection == TextDirection.ltr

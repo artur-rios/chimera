@@ -320,6 +320,46 @@ void main() {
       );
     }
 
+    testWidgets(
+      'GivenSideBySidePanels_WhenTheShorterGrowsPastTheTaller_ThenBothEndAtTheNewCommonHeight',
+      (tester) async {
+        final grown = ValueNotifier<double>(50);
+        addTearDown(grown.dispose);
+        await pumpAt(
+          tester,
+          const Size(1024, 900),
+          HomeFrame(
+            child: HomePanels(
+              panelMaxWidth: 520,
+              first: const SizedBox(key: Key('first'), height: 200),
+              second: ValueListenableBuilder<double>(
+                valueListenable: grown,
+                builder: (context, height, _) => Column(
+                  key: const Key('second'),
+                  children: [SizedBox(height: height)],
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.getSize(find.byKey(const Key('second'))).height, 200);
+
+        grown.value = 300;
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byKey(const Key('first'))).height, 300);
+        expect(tester.getSize(find.byKey(const Key('second'))).height, 300);
+
+        grown.value = 100;
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byKey(const Key('first'))).height, 200);
+        expect(tester.getSize(find.byKey(const Key('second'))).height, 200);
+      },
+    );
+
     for (final width in [320.0, 360.0, 600.0, 767.0]) {
       testWidgets(
         'GivenAWindow${width.toInt()}Wide_WhenHomePanelsAreDrawn_ThenTheyAreStackedFirstAboveAndCapped',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -84,6 +85,7 @@ void main() {
     double textScale = 1,
     Brightness platform = Brightness.light,
     bool updates = true,
+    PreferenceGateway? gateway,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -96,7 +98,7 @@ void main() {
     await tester.pumpWidget(
       ChimeraApp(
         localeTag: locale,
-        preferenceGateway: _MemoryPreferenceGateway(),
+        preferenceGateway: gateway ?? _MemoryPreferenceGateway(),
         // On, so that home shows all 52 of its buttons, as a native build.
         updateChecksEnabled: updates,
         updateChecker: () async => ChimeraSuccess<UpdateCheckResult>(
@@ -582,6 +584,83 @@ void main() {
     );
   }
 
+  // A status line changes after its choice: "saving" when the choice is
+  // made, then "saved" or "not saved" when the write ends, with nothing
+  // else on home changing. Each case first makes the other panel the
+  // taller (its own choice, saved, adds its status), so that the panel
+  // whose status grows is the shorter one: it must grow, and its
+  // neighbour with it.
+  for (final (key, first, then, panel, status) in [
+    (
+      PreferenceKey.language,
+      ('theme-selector', 'Dark'),
+      ('language-selector', 'Brazilian Portuguese'),
+      'language-selector',
+      'language-status',
+    ),
+    (
+      PreferenceKey.theme,
+      ('language-selector', 'Brazilian Portuguese'),
+      ('theme-selector', 'Escuro'),
+      'theme-selector',
+      'theme-status',
+    ),
+  ]) {
+    testWidgets(
+      'GivenSideBySidePanelsAndDoubleText_WhenTheStatusOf${key.name}GrowsInTheShorterPanel_ThenThePanelsGrowTogetherAndHoldIt',
+      (tester) async {
+        final gateway = _PendingPreferenceGateway(key);
+        await pumpHome(
+          tester,
+          size: const Size(900, 1200),
+          textScale: 2,
+          gateway: gateway,
+        );
+        Future<void> choose((String, String) choice) async {
+          final segment = find.descendant(
+            of: find.byKey(Key(choice.$1)),
+            matching: find.text(choice.$2),
+          );
+          await tester.ensureVisible(segment);
+          await tester.pumpAndSettle();
+          await tester.tap(segment);
+          await tester.pumpAndSettle();
+        }
+
+        void expectTogether() {
+          expect(tester.takeException(), isNull);
+          final theme = panelOf(tester, 'theme-selector');
+          final language = panelOf(tester, 'language-selector');
+          expect(language.top, theme.top);
+          expect(language.height, theme.height);
+          final line = tester.getRect(find.byKey(Key(status)));
+          final holder = panelOf(tester, panel);
+          expect(holder.contains(line.topLeft), isTrue, reason: '$line');
+          expect(
+            holder.contains(line.bottomRight - const Offset(1, 1)),
+            isTrue,
+            reason: '$line in $holder',
+          );
+        }
+
+        await choose(first);
+        await choose(then);
+        expectTogether();
+        final saving = tester.getSize(find.byKey(Key(status))).height;
+
+        gateway.fail();
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(find.byKey(Key(status))).height,
+          greaterThan(saving),
+          reason: 'the status did not grow: the test proves nothing',
+        );
+        expectTogether();
+      },
+    );
+  }
+
   testWidgets(
     'GivenDoubleText_WhenAHomeButtonIsDrawn_ThenItsChevronKeepsTheButtonsIconSize',
     (tester) async {
@@ -616,4 +695,29 @@ final class _MemoryPreferenceGateway implements PreferenceGateway {
     _values[key] = value;
     return const ChimeraSuccess<void>(null);
   }
+}
+
+/// Stores nothing; a write of [held] waits until [fail] ends it unsaved.
+final class _PendingPreferenceGateway implements PreferenceGateway {
+  _PendingPreferenceGateway(this.held);
+
+  final PreferenceKey held;
+  final Completer<ChimeraResult<void>> _write =
+      Completer<ChimeraResult<void>>();
+
+  void fail() => _write.complete(
+    const ChimeraFailure<void>(
+      kind: FailureKind.access,
+      code: 'write_failed',
+      messageKey: 'error.preference.access',
+    ),
+  );
+
+  @override
+  Future<ChimeraResult<String?>> read(PreferenceKey key) async =>
+      const ChimeraSuccess<String?>(null);
+
+  @override
+  Future<ChimeraResult<void>> write(PreferenceKey key, String value) =>
+      key == held ? _write.future : Future.value(const ChimeraSuccess(null));
 }
