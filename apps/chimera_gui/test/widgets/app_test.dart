@@ -4975,6 +4975,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('base64-decode-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('base64-decode-copy')));
       await tester.tap(find.byKey(const Key('base64-decode-copy')));
       await tester.pumpAndSettle();
       expect(
