@@ -23,6 +23,8 @@ void main() {
       required bool enabled,
       FocusNode? elevatedFocus,
       FocusNode? filledFocus,
+      WidgetStatesController? elevatedStates,
+      WidgetStatesController? filledStates,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -35,6 +37,7 @@ void main() {
                   builder: (context) => ElevatedButton(
                     key: elevated,
                     focusNode: elevatedFocus,
+                    statesController: elevatedStates,
                     style: primaryActionStyle(context),
                     onPressed: enabled ? () {} : null,
                     child: const Text('Go'),
@@ -43,6 +46,7 @@ void main() {
                 FilledButton(
                   key: filled,
                   focusNode: filledFocus,
+                  statesController: filledStates,
                   onPressed: enabled ? () {} : null,
                   child: const Text('Go'),
                 ),
@@ -112,7 +116,17 @@ void main() {
       testWidgets(
         'Given${name}Theme_WhenEachButtonIsHovered_ThenTheElevatedOneDrawsAsTheFilledOne',
         (tester) async {
-          await pumpPair(tester, theme, enabled: true);
+          final elevatedStates = WidgetStatesController();
+          final filledStates = WidgetStatesController();
+          addTearDown(elevatedStates.dispose);
+          addTearDown(filledStates.dispose);
+          await pumpPair(
+            tester,
+            theme,
+            enabled: true,
+            elevatedStates: elevatedStates,
+            filledStates: filledStates,
+          );
           final mouse = await tester.createGesture(
             kind: PointerDeviceKind.mouse,
           );
@@ -121,9 +135,12 @@ void main() {
 
           await mouse.moveTo(tester.getCenter(find.byKey(elevated)));
           await tester.pumpAndSettle();
+          expect(elevatedStates.value, contains(WidgetState.hovered));
           final hoveredElevated = drawn(tester, elevated);
           await mouse.moveTo(tester.getCenter(find.byKey(filled)));
           await tester.pumpAndSettle();
+          expect(filledStates.value, contains(WidgetState.hovered));
+          expect(elevatedStates.value, isNot(contains(WidgetState.hovered)));
           final hoveredFilled = drawn(tester, filled);
 
           expect(hoveredElevated, hoveredFilled);
@@ -144,19 +161,28 @@ void main() {
           final filledFocus = FocusNode();
           addTearDown(elevatedFocus.dispose);
           addTearDown(filledFocus.dispose);
+          final elevatedStates = WidgetStatesController();
+          final filledStates = WidgetStatesController();
+          addTearDown(elevatedStates.dispose);
+          addTearDown(filledStates.dispose);
           await pumpPair(
             tester,
             theme,
             enabled: true,
             elevatedFocus: elevatedFocus,
             filledFocus: filledFocus,
+            elevatedStates: elevatedStates,
+            filledStates: filledStates,
           );
 
           elevatedFocus.requestFocus();
           await tester.pumpAndSettle();
+          expect(elevatedStates.value, contains(WidgetState.focused));
           final focusedElevated = drawn(tester, elevated);
           filledFocus.requestFocus();
           await tester.pumpAndSettle();
+          expect(filledStates.value, contains(WidgetState.focused));
+          expect(elevatedStates.value, isNot(contains(WidgetState.focused)));
           final focusedFilled = drawn(tester, filled);
 
           expect(focusedElevated, focusedFilled);
@@ -313,16 +339,21 @@ void main() {
         testWidgets(
           'Given${name}Theme${line}Line_WhenSemanticsAreRead_ThenTheyAreTheChildsAlone',
           (tester) async {
+            // Disposed in `finally`, not by addTearDown: flutter_test checks
+            // for a live handle when the body ends, before the tear-downs.
             final semantics = tester.ensureSemantics();
-            await pumpLine(tester, theme, (child) => child);
-            final alone = semanticsSummary(tester, find.byKey(host));
-            await pumpLine(tester, theme, wrap);
-            final lined = semanticsSummary(tester, find.byKey(host));
+            try {
+              await pumpLine(tester, theme, (child) => child);
+              final alone = semanticsSummary(tester, find.byKey(host));
+              await pumpLine(tester, theme, wrap);
+              final lined = semanticsSummary(tester, find.byKey(host));
 
-            expect(lined, alone);
-            expect(alone, contains('isLiveRegion'));
-            expect(alone, contains('The URL encoding request is invalid.'));
-            semantics.dispose();
+              expect(lined, alone);
+              expect(alone, contains('isLiveRegion'));
+              expect(alone, contains('The URL encoding request is invalid.'));
+            } finally {
+              semantics.dispose();
+            }
           },
         );
       }
@@ -437,6 +468,19 @@ void main() {
         expect(mono.fontFamilyFallback, const [
           'packages/bifrost_ui/JetBrains Mono',
         ]);
+      },
+    );
+
+    testWidgets(
+      'GivenAThemeWithoutFallback_WhenMonoIsRead_ThenItKeepsTheMonosOwn',
+      (tester) async {
+        final mono = await monoUnder(tester, ThemeData());
+
+        expect(ThemeData().textTheme.bodyMedium!.fontFamilyFallback, isNull);
+        expect(
+          mono.fontFamilyFallback,
+          BifrostTextStyles.mono.fontFamilyFallback,
+        );
       },
     );
 

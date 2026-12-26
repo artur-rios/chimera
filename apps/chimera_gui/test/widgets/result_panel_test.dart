@@ -86,13 +86,18 @@ void main() {
   testWidgets(
     'GivenAResult_WhenAPanelIsDrawnAroundIt_ThenItsSemanticsAreTheResultsAlone',
     (tester) async {
+      // Disposed in `finally`, not by addTearDown: flutter_test checks for a
+      // live handle when the body ends, before the tear-downs.
       final semantics = tester.ensureSemantics();
-      await pump(tester, ChimeraTheme.light(), result());
-      final alone = semanticsSummary(tester, find.byKey(host));
-      await pump(tester, ChimeraTheme.light(), ResultPanel(child: result()));
+      try {
+        await pump(tester, ChimeraTheme.light(), result());
+        final alone = semanticsSummary(tester, find.byKey(host));
+        await pump(tester, ChimeraTheme.light(), ResultPanel(child: result()));
 
-      expect(semanticsSummary(tester, find.byKey(host)), alone);
-      semantics.dispose();
+        expect(semanticsSummary(tester, find.byKey(host)), alone);
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 

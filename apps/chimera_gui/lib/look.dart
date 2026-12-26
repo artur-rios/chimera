@@ -173,7 +173,12 @@ class _StatusLine extends StatelessWidget {
 /// `BifrostTextStyles.mono` is built outside any theme and falls back to
 /// the mono alone; the theme's text styles carry the app's families after
 /// it (`chimeraFontFallbackFor`), so this reads them from the theme above
-/// [context]. Under a theme that is not Bifrost's the mono keeps its own.
+/// [context]: the mono then falls back exactly as the theme's text does,
+/// with no second list to keep in step. Under `ChimeraTheme` that is
+/// `[...?BifrostTextStyles.mono.fontFamilyFallback, ...chimeraFontFallback]`.
+/// Under any other theme (a test's bare `MaterialApp`) it is that theme's
+/// `bodyMedium` fallback when it has one, and the mono's own when it has
+/// none.
 TextStyle monoOf(BuildContext context) => BifrostTextStyles.mono.copyWith(
   fontFamilyFallback: Theme.of(context)
       .textTheme
