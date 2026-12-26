@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
@@ -9,6 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'empty_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef GzipDecompressOperationService =
     OperationService<GzipDecompressOperationRequest, GzipDecompressOutput>;
@@ -233,184 +237,157 @@ final class _GzipDecompressPageState extends State<GzipDecompressPage> {
       '${_label('outputByteCountLabel')}: ${output.outputByteCount}';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    OutlinedButton.icon(
-                      key: const Key('gzip-decompress-file'),
-                      autofocus: true,
-                      focusNode: _fileFocus,
-                      onPressed: _busy ? null : _loadFile,
-                      icon: const Icon(Icons.file_open),
-                      label: Text(_label('fileAction')),
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            OutlinedButton.icon(
+              key: const Key('gzip-decompress-file'),
+              autofocus: true,
+              focusNode: _fileFocus,
+              onPressed: _busy ? null : _loadFile,
+              icon: const Icon(Icons.file_open),
+              label: Text(_label('fileAction')),
+            ),
+          ),
+          if (_source case final source?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                '${_label('inputByteCountLabel')}: ${source.length}',
+                key: const Key('gzip-decompress-file-summary'),
+              ),
+            ),
+          ],
+          const SizedBox(height: BifrostSpace.s16),
+          _ordered(
+            2,
+            Semantics(
+              label: _label('modeLabel'),
+              child: SegmentedButton<GzipDecompressMode>(
+                key: const Key('gzip-decompress-mode'),
+                segments: [
+                  ButtonSegment(
+                    value: GzipDecompressMode.text,
+                    label: Text(
+                      _label('textMode'),
+                      key: const Key('gzip-decompress-mode-text'),
                     ),
                   ),
-                  if (_source case final source?) ...[
-                    const SizedBox(height: 8),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        '${_label('inputByteCountLabel')}: ${source.length}',
-                        key: const Key('gzip-decompress-file-summary'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  _ordered(
-                    2,
-                    Semantics(
-                      label: _label('modeLabel'),
-                      child: SegmentedButton<GzipDecompressMode>(
-                        key: const Key('gzip-decompress-mode'),
-                        segments: [
-                          ButtonSegment(
-                            value: GzipDecompressMode.text,
-                            label: Text(
-                              _label('textMode'),
-                              key: const Key('gzip-decompress-mode-text'),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: GzipDecompressMode.binary,
-                            label: Text(
-                              _label('binaryMode'),
-                              key: const Key('gzip-decompress-mode-binary'),
-                            ),
-                          ),
-                        ],
-                        selected: {_mode},
-                        onSelectionChanged: _busy ? null : _modeChanged,
-                      ),
+                  ButtonSegment(
+                    value: GzipDecompressMode.binary,
+                    label: Text(
+                      _label('binaryMode'),
+                      key: const Key('gzip-decompress-mode-binary'),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    3,
-                    ElevatedButton(
-                      key: const Key('gzip-decompress-submit'),
-                      onPressed: _busy ? null : _decompress,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('gzip-decompress-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice,
-                        key: const Key('gzip-decompress-notice'),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _ordered(
-                      4,
-                      Focus(
-                        focusNode: _resultFocus,
-                        child: Semantics(
-                          key: const Key('gzip-decompress-result'),
-                          container: true,
-                          focusable: true,
-                          liveRegion: true,
-                          excludeSemantics: true,
-                          role: SemanticsRole.region,
-                          label: _label('outputLabel'),
-                          value:
-                              '${_label('resultSuccess')}\n${_summary(output)}',
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  _label('outputLabel'),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                                const SizedBox(height: 8),
-                                for (final line in _summary(output).split('\n'))
-                                  Text(line),
-                                if (output.text case final text?) ...[
-                                  const SizedBox(height: 12),
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxHeight: 320,
-                                    ),
-                                    child: SingleChildScrollView(
-                                      child: SelectableText(
-                                        text,
-                                        key: const Key('gzip-decompress-text'),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (output.text != null) ...[
-                      const SizedBox(height: 8),
-                      _ordered(
-                        5,
-                        OutlinedButton.icon(
-                          key: const Key('gzip-decompress-copy'),
-                          onPressed: _busy ? null : _copy,
-                          icon: const Icon(Icons.copy),
-                          label: Text(_label('copyAction')),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    _ordered(
-                      6,
-                      OutlinedButton.icon(
-                        key: const Key('gzip-decompress-save'),
-                        onPressed: _busy ? null : _save,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(_label('saveAction')),
-                      ),
-                    ),
-                  ],
                 ],
+                selected: {_mode},
+                onSelectionChanged: _busy ? null : _modeChanged,
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            3,
+            ElevatedButton(
+              key: const Key('gzip-decompress-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _decompress,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('gzip-decompress-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('gzip-decompress-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _ordered(
+              4,
+              Focus(
+                focusNode: _resultFocus,
+                child: Semantics(
+                  key: const Key('gzip-decompress-result'),
+                  container: true,
+                  focusable: true,
+                  liveRegion: true,
+                  excludeSemantics: true,
+                  role: SemanticsRole.region,
+                  label: _label('outputLabel'),
+                  value: '${_label('resultSuccess')}\n${_summary(output)}',
+                  child: ResultPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          _label('outputLabel'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: BifrostSpace.s8),
+                        for (final line in _summary(output).split('\n'))
+                          Text(line),
+                        if (output.text case final text?) ...[
+                          const SizedBox(height: BifrostSpace.s12),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 320),
+                            child: SingleChildScrollView(
+                              child: SelectableText(
+                                text,
+                                key: const Key('gzip-decompress-text'),
+                                style: monoOf(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (output.text != null) ...[
+              const SizedBox(height: BifrostSpace.s8),
+              _ordered(
+                5,
+                OutlinedButton.icon(
+                  key: const Key('gzip-decompress-copy'),
+                  onPressed: _busy ? null : _copy,
+                  icon: const Icon(Icons.copy),
+                  label: Text(_label('copyAction')),
+                ),
+              ),
+            ],
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              6,
+              OutlinedButton.icon(
+                key: const Key('gzip-decompress-save'),
+                onPressed: _busy ? null : _save,
+                icon: const Icon(Icons.save_alt),
+                label: Text(_label('saveAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );
