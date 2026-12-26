@@ -56,7 +56,16 @@ final class _FilledButtonLook extends FilledButton {
       minimumSize: filled((s) => s?.minimumSize),
       fixedSize: filled((s) => s?.fixedSize),
       maximumSize: filled((s) => s?.maximumSize),
-      iconColor: filled((s) => s?.iconColor),
+      // As ButtonStyleButton resolves a FilledButton's icon: the theme's
+      // icon colour, then the theme's foreground (Bifrost's disabled label
+      // colour), then the defaults' icon and foreground colours.
+      iconColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            theme?.iconColor?.resolve(states) ??
+            theme?.foregroundColor?.resolve(states) ??
+            defaults.iconColor?.resolve(states) ??
+            defaults.foregroundColor?.resolve(states),
+      ),
       iconSize: filled((s) => s?.iconSize),
       side: filled((s) => s?.side),
       shape: filled((s) => s?.shape),

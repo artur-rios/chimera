@@ -164,6 +164,57 @@ void main() {
         },
       );
 
+      for (final enabled in [true, false]) {
+        testWidgets(
+          'Given${name}Theme${enabled ? 'Enabled' : 'Disabled'}_WhenAnElevatedButtonWithAnIconTakesTheStyle_ThenItsIconIsAFilledButtonsIcon',
+          (tester) async {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Scaffold(
+                  body: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Builder(
+                        builder: (context) => ElevatedButton.icon(
+                          key: elevated,
+                          style: primaryActionStyle(context),
+                          onPressed: enabled ? () {} : null,
+                          icon: const Icon(Icons.download),
+                          label: const Text('Go'),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        key: filled,
+                        onPressed: enabled ? () {} : null,
+                        icon: const Icon(Icons.download),
+                        label: const Text('Go'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            IconThemeData iconOf(Key key) => IconTheme.of(
+              tester.element(
+                find.descendant(
+                  of: find.byKey(key),
+                  matching: find.byIcon(Icons.download),
+                ),
+              ),
+            );
+
+            expect(iconOf(elevated).color, iconOf(filled).color);
+            expect(iconOf(elevated).size, iconOf(filled).size);
+            expect(
+              labelStyleOf(tester, elevated).color,
+              labelStyleOf(tester, filled).color,
+            );
+          },
+        );
+      }
+
       testWidgets(
         'Given${name}Theme_WhenTheInkIsReadInEveryState_ThenTheElevatedOneTakesTheFilledOverlay',
         (tester) async {
