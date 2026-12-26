@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +28,7 @@ import 'dotnet_test_page.dart';
 import 'gzip_compress_page.dart';
 import 'gzip_decompress_page.dart';
 import 'hash_generate_page.dart';
+import 'home_frame.dart';
 import 'html_decode_page.dart';
 import 'html_encode_page.dart';
 import 'identity_document_page.dart';
@@ -592,498 +594,55 @@ GoRouter buildRouter({
         path: '/',
         builder: (context, state) => AnimatedBuilder(
           animation: languageController,
-          builder: (context, _) => Scaffold(
-            body: Focus(
-              autofocus: true,
-              child: SingleChildScrollView(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Semantics(
-                        key: const Key('app-title-heading'),
-                        header: true,
-                        child: Text(
-                          catalog.lookup(localeTag(), 'app.name'),
-                          style: Theme.of(context).textTheme.headlineLarge,
-                        ),
+          builder: (context, _) => HomeFrame(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // The heading: the name and the description, one block (a
+                // mark may stand beside it).
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Semantics(
+                      key: const Key('app-title-heading'),
+                      header: true,
+                      child: Text(
+                        catalog.lookup(localeTag(), 'app.name'),
+                        style: _homeTitleStyle(context),
                       ),
-                      const SizedBox(height: 12),
-                      Text(catalog.lookup(localeTag(), 'app.description')),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-test'),
-                        onPressed: () => context.go('/dotnet/test'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnet.testTitle'),
-                        ),
-                      ),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-build'),
-                        onPressed: () => context.go('/dotnet/build'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnet.title'),
-                        ),
-                      ),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-clean'),
-                        onPressed: () => context.go('/dotnet/clean'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetClean.title'),
-                        ),
-                      ),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-bump'),
-                        onPressed: () => context.go('/dotnet/bump'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetBump.title'),
-                        ),
-                      ),
-
-                      ElevatedButton(
-                        key: const Key('open-dotnet-init-min'),
-                        onPressed: () => context.go('/dotnet/init-min'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetMinimal.title'),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        key: const Key('open-type-periodic'),
-                        onPressed: () => context.go('/terminal/type-periodic'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'typePeriodic.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (updateChecksEnabled &&
-                          updateChecker != null) ...<Widget>[
-                        ElevatedButton(
-                          key: const Key('open-update-check'),
-                          onPressed: () => context.go('/update/check'),
-                          child: Text(
-                            catalog.lookup(localeTag(), 'update.openAction'),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      ElevatedButton(
-                        key: const Key('open-checksum-generate'),
-                        onPressed: () => context.go('/checksum/generate'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'checksumGenerate.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-cron'),
-                        onPressed: () => context.go('/cron/parse'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'cron.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-json-table'),
-                        onPressed: () => context.go('/json/array-to-table'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jsonTable.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-json-csv'),
-                        onPressed: () => context.go('/json/array-to-csv'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jsonCsv.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-json-yaml'),
-                        onPressed: () => context.go('/json/to-yaml'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jsonYaml.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-json-format'),
-                        onPressed: () => context.go('/json/format'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jsonFormat.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-sql-format'),
-                        onPressed: () => context.go('/sql/format'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'sqlFormat.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-xml-format'),
-                        onPressed: () => context.go('/xml/format'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'xmlFormat.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-date'),
-                        onPressed: () => context.go('/date/convert'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'date.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-number-base'),
-                        onPressed: () => context.go('/number/convert-base'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'numberBase.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-base64-decode'),
-                        onPressed: () => context.go('/base64/decode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'base64Decode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-base64-encode'),
-                        onPressed: () => context.go('/base64/encode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'base64Encode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-text-escape'),
-                        onPressed: () => context.go('/text/escape'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'textEscape.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-text-unescape'),
-                        onPressed: () => context.go('/text/unescape'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'textUnescape.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-text-transform'),
-                        onPressed: () => context.go('/text/transform'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'textTransform.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-text-compare'),
-                        onPressed: () => context.go('/text/compare'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'textCompare.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-list-compare'),
-                        onPressed: () => context.go('/list/compare'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'listCompare.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-text-analyze'),
-                        onPressed: () => context.go('/text/analyze'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'textAnalyze.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-certificate-inspect'),
-                        onPressed: () => context.go('/certificate/inspect'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'certificateInspect.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-certificate-convert'),
-                        onPressed: () => context.go('/certificate/convert'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'certificateConvert.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-gzip-compress'),
-                        onPressed: () => context.go('/gzip/compress'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'gzipCompress.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-gzip-decompress'),
-                        onPressed: () => context.go('/gzip/decompress'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'gzipDecompress.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-lorem'),
-                        onPressed: () => context.go('/lorem/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'lorem.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-password'),
-                        onPressed: () => context.go('/password/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'password.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-uuid'),
-                        onPressed: () => context.go('/uuid/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'uuid.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-card'),
-                        onPressed: () => context.go('/card/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'card.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-identity-document'),
-                        onPressed: () => context.go('/document/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'document.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-person'),
-                        onPressed: () => context.go('/person/generate'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'person.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-hash-generate'),
-                        onPressed: () => context.go('/hash/generate'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'hashGenerate.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-html-encode'),
-                        onPressed: () => context.go('/html/encode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'htmlEncode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-url-encode'),
-                        onPressed: () => context.go('/url/encode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'urlEncode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-cipher-encode'),
-                        onPressed: () => context.go('/cipher/encode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'cipherEncode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-cipher-decode'),
-                        onPressed: () => context.go('/cipher/decode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'cipherDecode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-alphabet-encode'),
-                        onPressed: () => context.go('/alphabet/encode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'alphabetEncode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-alphabet-decode'),
-                        onPressed: () => context.go('/alphabet/decode'),
-                        child: Text(
-                          catalog.lookup(
-                            localeTag(),
-                            'alphabetDecode.openAction',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-url-decode'),
-                        onPressed: () => context.go('/url/decode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'urlDecode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-html-decode'),
-                        onPressed: () => context.go('/html/decode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'htmlDecode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-jwt-create'),
-                        onPressed: () => context.go('/jwt/create'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jwtCreate.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-jwt-inspect'),
-                        onPressed: () => context.go('/jwt/inspect'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'jwtInspect.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-qr-encode'),
-                        onPressed: () => context.go('/qr/encode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'qrEncode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-qr-decode'),
-                        onPressed: () => context.go('/qr/decode'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'qrDecode.openAction'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-library'),
-                        onPressed: () => context.go('/dotnet/init-lib'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetScaffold.title'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-project-template'),
-                        onPressed: () => context.go('/project/from-template'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'scaffold.title'),
-                        ),
-                      ),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-tag'),
-                        onPressed: () => context.go('/dotnet/tag'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetTag.title'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        key: const Key('open-dotnet-project'),
-                        onPressed: () => context.go('/dotnet/init-project'),
-                        child: Text(
-                          catalog.lookup(localeTag(), 'dotnetProject.title'),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _ThemePreferencePanel(
-                        controller: themeController,
-                        catalog: catalog,
-                        localeTag: localeTag(),
-                      ),
-                      const SizedBox(height: 12),
-                      _LanguagePreferencePanel(
-                        controller: languageController,
-                        catalog: catalog,
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: BifrostSpace.s8),
+                    Text(
+                      catalog.lookup(localeTag(), 'app.description'),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: BifrostColors.of(context).muted),
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: BifrostSpace.s32),
+                HomeGrid(
+                  children: <Widget>[
+                    for (final tool in _homeTools)
+                      if (tool.path != _updatePath ||
+                          (updateChecksEnabled && updateChecker != null))
+                        _HomeToolButton(
+                          tool: tool,
+                          label: catalog.lookup(localeTag(), tool.label),
+                        ),
+                  ],
+                ),
+                const SizedBox(height: BifrostSpace.s40),
+                _ThemePreferencePanel(
+                  controller: themeController,
+                  catalog: catalog,
+                  localeTag: localeTag(),
+                ),
+                const SizedBox(height: BifrostSpace.s12),
+                _LanguagePreferencePanel(
+                  controller: languageController,
+                  catalog: catalog,
+                ),
+              ],
             ),
           ),
         ),
@@ -1323,6 +882,298 @@ GoRouter buildRouter({
         ),
       ),
     ],
+  );
+}
+
+/// The path of the update check, on home only where update checks are on
+/// (native builds).
+const _updatePath = '/update/check';
+
+/// A tool on home: its button's Key, the path it opens and the catalog
+/// entry of its label.
+typedef _HomeTool = ({Key key, String path, String label});
+
+/// Home's tools, in the order home lists them (the order they were added,
+/// which the browser tests and the Tab order rely on).
+const _homeTools = <_HomeTool>[
+  (
+    key: Key('open-dotnet-test'),
+    path: '/dotnet/test',
+    label: 'dotnet.testTitle',
+  ),
+  (key: Key('open-dotnet-build'), path: '/dotnet/build', label: 'dotnet.title'),
+  (
+    key: Key('open-dotnet-clean'),
+    path: '/dotnet/clean',
+    label: 'dotnetClean.title',
+  ),
+  (
+    key: Key('open-dotnet-bump'),
+    path: '/dotnet/bump',
+    label: 'dotnetBump.title',
+  ),
+  (
+    key: Key('open-dotnet-init-min'),
+    path: '/dotnet/init-min',
+    label: 'dotnetMinimal.title',
+  ),
+  (
+    key: Key('open-type-periodic'),
+    path: '/terminal/type-periodic',
+    label: 'typePeriodic.openAction',
+  ),
+  (
+    key: Key('open-update-check'),
+    path: '/update/check',
+    label: 'update.openAction',
+  ),
+  (
+    key: Key('open-checksum-generate'),
+    path: '/checksum/generate',
+    label: 'checksumGenerate.openAction',
+  ),
+  (key: Key('open-cron'), path: '/cron/parse', label: 'cron.openAction'),
+  (
+    key: Key('open-json-table'),
+    path: '/json/array-to-table',
+    label: 'jsonTable.openAction',
+  ),
+  (
+    key: Key('open-json-csv'),
+    path: '/json/array-to-csv',
+    label: 'jsonCsv.openAction',
+  ),
+  (
+    key: Key('open-json-yaml'),
+    path: '/json/to-yaml',
+    label: 'jsonYaml.openAction',
+  ),
+  (
+    key: Key('open-json-format'),
+    path: '/json/format',
+    label: 'jsonFormat.openAction',
+  ),
+  (
+    key: Key('open-sql-format'),
+    path: '/sql/format',
+    label: 'sqlFormat.openAction',
+  ),
+  (
+    key: Key('open-xml-format'),
+    path: '/xml/format',
+    label: 'xmlFormat.openAction',
+  ),
+  (key: Key('open-date'), path: '/date/convert', label: 'date.openAction'),
+  (
+    key: Key('open-number-base'),
+    path: '/number/convert-base',
+    label: 'numberBase.openAction',
+  ),
+  (
+    key: Key('open-base64-decode'),
+    path: '/base64/decode',
+    label: 'base64Decode.openAction',
+  ),
+  (
+    key: Key('open-base64-encode'),
+    path: '/base64/encode',
+    label: 'base64Encode.openAction',
+  ),
+  (
+    key: Key('open-text-escape'),
+    path: '/text/escape',
+    label: 'textEscape.openAction',
+  ),
+  (
+    key: Key('open-text-unescape'),
+    path: '/text/unescape',
+    label: 'textUnescape.openAction',
+  ),
+  (
+    key: Key('open-text-transform'),
+    path: '/text/transform',
+    label: 'textTransform.openAction',
+  ),
+  (
+    key: Key('open-text-compare'),
+    path: '/text/compare',
+    label: 'textCompare.openAction',
+  ),
+  (
+    key: Key('open-list-compare'),
+    path: '/list/compare',
+    label: 'listCompare.openAction',
+  ),
+  (
+    key: Key('open-text-analyze'),
+    path: '/text/analyze',
+    label: 'textAnalyze.openAction',
+  ),
+  (
+    key: Key('open-certificate-inspect'),
+    path: '/certificate/inspect',
+    label: 'certificateInspect.openAction',
+  ),
+  (
+    key: Key('open-certificate-convert'),
+    path: '/certificate/convert',
+    label: 'certificateConvert.openAction',
+  ),
+  (
+    key: Key('open-gzip-compress'),
+    path: '/gzip/compress',
+    label: 'gzipCompress.openAction',
+  ),
+  (
+    key: Key('open-gzip-decompress'),
+    path: '/gzip/decompress',
+    label: 'gzipDecompress.openAction',
+  ),
+  (key: Key('open-lorem'), path: '/lorem/generate', label: 'lorem.openAction'),
+  (
+    key: Key('open-password'),
+    path: '/password/generate',
+    label: 'password.openAction',
+  ),
+  (key: Key('open-uuid'), path: '/uuid/generate', label: 'uuid.openAction'),
+  (key: Key('open-card'), path: '/card/generate', label: 'card.openAction'),
+  (
+    key: Key('open-identity-document'),
+    path: '/document/generate',
+    label: 'document.openAction',
+  ),
+  (
+    key: Key('open-person'),
+    path: '/person/generate',
+    label: 'person.openAction',
+  ),
+  (
+    key: Key('open-hash-generate'),
+    path: '/hash/generate',
+    label: 'hashGenerate.openAction',
+  ),
+  (
+    key: Key('open-html-encode'),
+    path: '/html/encode',
+    label: 'htmlEncode.openAction',
+  ),
+  (
+    key: Key('open-url-encode'),
+    path: '/url/encode',
+    label: 'urlEncode.openAction',
+  ),
+  (
+    key: Key('open-cipher-encode'),
+    path: '/cipher/encode',
+    label: 'cipherEncode.openAction',
+  ),
+  (
+    key: Key('open-cipher-decode'),
+    path: '/cipher/decode',
+    label: 'cipherDecode.openAction',
+  ),
+  (
+    key: Key('open-alphabet-encode'),
+    path: '/alphabet/encode',
+    label: 'alphabetEncode.openAction',
+  ),
+  (
+    key: Key('open-alphabet-decode'),
+    path: '/alphabet/decode',
+    label: 'alphabetDecode.openAction',
+  ),
+  (
+    key: Key('open-url-decode'),
+    path: '/url/decode',
+    label: 'urlDecode.openAction',
+  ),
+  (
+    key: Key('open-html-decode'),
+    path: '/html/decode',
+    label: 'htmlDecode.openAction',
+  ),
+  (
+    key: Key('open-jwt-create'),
+    path: '/jwt/create',
+    label: 'jwtCreate.openAction',
+  ),
+  (
+    key: Key('open-jwt-inspect'),
+    path: '/jwt/inspect',
+    label: 'jwtInspect.openAction',
+  ),
+  (
+    key: Key('open-qr-encode'),
+    path: '/qr/encode',
+    label: 'qrEncode.openAction',
+  ),
+  (
+    key: Key('open-qr-decode'),
+    path: '/qr/decode',
+    label: 'qrDecode.openAction',
+  ),
+  (
+    key: Key('open-dotnet-library'),
+    path: '/dotnet/init-lib',
+    label: 'dotnetScaffold.title',
+  ),
+  (
+    key: Key('open-project-template'),
+    path: '/project/from-template',
+    label: 'scaffold.title',
+  ),
+  (key: Key('open-dotnet-tag'), path: '/dotnet/tag', label: 'dotnetTag.title'),
+  (
+    key: Key('open-dotnet-project'),
+    path: '/dotnet/init-project',
+    label: 'dotnetProject.title',
+  ),
+];
+
+/// The name's style on home: the display style of the window class, as a
+/// page's title in Bifrost's page header.
+TextStyle? _homeTitleStyle(BuildContext context) {
+  final text = Theme.of(context).textTheme;
+  return switch (context.bifrostWindowClass) {
+    BifrostWindowClass.compact => text.displaySmall,
+    BifrostWindowClass.medium => text.displayMedium,
+    _ => text.displayLarge,
+  };
+}
+
+/// A tool's button on home: the theme's own `ElevatedButton`, its label at
+/// the start (it wraps, never cut) and a chevron at the end, in the muted
+/// colour. The chevron is
+/// left out of semantics: the button's name is its label alone.
+final class _HomeToolButton extends StatelessWidget {
+  const _HomeToolButton({required this.tool, required this.label});
+
+  final _HomeTool tool;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ElevatedButton(
+    key: tool.key,
+    onPressed: () => context.go(tool.path),
+    // Room above and below a label that wraps (the theme's pill pads its
+    // sides only); one line stays within the button's 48 px.
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s8),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(label)),
+          const SizedBox(width: BifrostSpace.s8),
+          ExcludeSemantics(
+            child: Icon(
+              Icons.chevron_right,
+              color: BifrostColors.of(context).muted,
+              size: BifrostTypeScale.button.height,
+              applyTextScaling: true,
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

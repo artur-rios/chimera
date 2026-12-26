@@ -18,8 +18,6 @@ void main() {
   /// of the plan that moves it onto the shared pieces. The list shrinks to
   /// nothing as the pages move.
   const allowed = <String, String>{
-    // Task 5: home.
-    'lib/router.dart': 'Task 5: home builds its own Scaffold',
     // Task 6: the encoders and decoders.
     'lib/alphabet_decode_page.dart': 'Task 6',
     'lib/alphabet_encode_page.dart': 'Task 6',
@@ -75,10 +73,11 @@ void main() {
     'lib/update_page.dart': 'Task 8',
   };
 
-  /// Files whose names end in `_page.dart` but that are not pages: the
-  /// shared frame, where the `Scaffold` and the `AppBar` legitimately live.
+  /// The shared frames, where a `Scaffold` (and a tool page's `AppBar`)
+  /// legitimately live: they are not pages, and are not scanned.
   const shared = <String, String>{
     'lib/tool_page.dart': "the page frame every tool's page is drawn in",
+    'lib/home_frame.dart': "home's frame: no bar, its own cap and heading",
   };
 
   /// What no page file may write, and why.
@@ -190,7 +189,10 @@ void main() {
       ];
 
       expect(all, contains('lib/url_encode_page.dart'));
-      expect(all, isNot(contains('lib/tool_page.dart')));
+      expect(all, contains('lib/router.dart'));
+      for (final frame in shared.keys) {
+        expect(all, isNot(contains(frame)));
+      }
       expect(
         offenders,
         isEmpty,
