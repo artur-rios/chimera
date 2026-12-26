@@ -18,9 +18,6 @@ void main() {
   /// of the plan that moves it onto the shared pieces. The list shrinks to
   /// nothing as the pages move.
   const allowed = <String, String>{
-    // Task 4: the two pages that prove the pieces.
-    'lib/url_encode_page.dart': 'Task 4',
-    'lib/uuid_page.dart': 'Task 4',
     // Task 5: home.
     'lib/router.dart': 'Task 5: home builds its own Scaffold',
     // Task 6: the encoders and decoders.

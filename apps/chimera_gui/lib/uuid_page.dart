@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef UuidOperationService =
     OperationService<UuidOperationRequest, UuidOutput>;
@@ -188,143 +192,127 @@ final class _UuidPageState extends State<UuidPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: ReadingOrderTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_label('semantics')),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: const Key('uuid-version'),
-                    initialValue: _version,
-                    decoration: InputDecoration(
-                      labelText: _label('versionLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'v4',
-                        child: Text(_label('version4')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'v7',
-                        child: Text(_label('version7')),
-                      ),
-                    ],
-                    onChanged: _busy ? null : _selectVersion,
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: const Key('uuid-representation'),
-                    initialValue: _representation,
-                    decoration: InputDecoration(
-                      labelText: _label('representationLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'uuid',
-                        child: Text(_label('uuidRepresentation')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'guid',
-                        child: Text(_label('guidRepresentation')),
-                      ),
-                    ],
-                    onChanged: _busy ? null : _selectRepresentation,
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('uuid-count'),
-                    controller: _count,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: _label('countLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                    onSubmitted: (_) => _generate(),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    key: const Key('uuid-generate'),
-                    onPressed: _busy ? null : _generate,
-                    child: Text(_label('generate')),
-                  ),
-                  if (_error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('uuid-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  if (_notice case final notice?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(notice, key: const Key('uuid-notice')),
-                    ),
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    Focus(
-                      focusNode: _resultFocus,
-                      child: Semantics(
-                        key: const Key('uuid-result'),
-                        container: true,
-                        focusable: true,
-                        liveRegion: true,
-                        excludeSemantics: true,
-                        role: SemanticsRole.region,
-                        label: _label('resultLabel'),
-                        value:
-                            '${_label('success')} ${output.values.join(' ')}',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _label('resultLabel'),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            SelectableText(
-                              output.values.join('\n'),
-                              key: const Key('uuid-output'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('uuid-copy'),
-                      onPressed: _busy ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_label('copy')),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('uuid-save'),
-                      onPressed: _busy ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_label('save')),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_label('semantics')),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('uuid-version'),
+            initialValue: _version,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: _label('versionLabel')),
+            items: [
+              DropdownMenuItem(value: 'v4', child: Text(_label('version4'))),
+              DropdownMenuItem(value: 'v7', child: Text(_label('version7'))),
+            ],
+            onChanged: _busy ? null : _selectVersion,
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('uuid-representation'),
+            initialValue: _representation,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _label('representationLabel'),
+            ),
+            items: [
+              DropdownMenuItem(
+                value: 'uuid',
+                child: Text(_label('uuidRepresentation')),
+              ),
+              DropdownMenuItem(
+                value: 'guid',
+                child: Text(_label('guidRepresentation')),
+              ),
+            ],
+            onChanged: _busy ? null : _selectRepresentation,
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('uuid-count'),
+            controller: _count,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: _label('countLabel')),
+            onChanged: (_) => setState(_invalidate),
+            onSubmitted: (_) => _generate(),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('uuid-generate'),
+            style: primaryActionStyle(context),
+            onPressed: _busy ? null : _generate,
+            child: Text(_label('generate')),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('uuid-error')),
               ),
             ),
-          ),
-        ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('uuid-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            Focus(
+              focusNode: _resultFocus,
+              child: Semantics(
+                key: const Key('uuid-result'),
+                container: true,
+                focusable: true,
+                liveRegion: true,
+                excludeSemantics: true,
+                role: SemanticsRole.region,
+                label: _label('resultLabel'),
+                value: '${_label('success')} ${output.values.join(' ')}',
+                child: ResultPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _label('resultLabel'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      SelectableText(
+                        output.values.join('\n'),
+                        key: const Key('uuid-output'),
+                        style: monoOf(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('uuid-copy'),
+              onPressed: _busy ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_label('copy')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('uuid-save'),
+              onPressed: _busy ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_label('save')),
+            ),
+          ],
+        ],
       ),
     ),
   );
