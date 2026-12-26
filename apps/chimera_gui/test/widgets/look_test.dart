@@ -1,0 +1,406 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:chimera_gui/chimera_theme.dart';
+import 'package:chimera_gui/look.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/semantics_summary.dart';
+
+void main() {
+  final themes = <String, ThemeData>{
+    'light': ChimeraTheme.light(),
+    'dark': ChimeraTheme.dark(),
+  };
+
+  group('primaryActionStyle', () {
+    const elevated = Key('elevated');
+    const filled = Key('filled');
+
+    Future<void> pumpPair(
+      WidgetTester tester,
+      ThemeData theme, {
+      required bool enabled,
+      FocusNode? elevatedFocus,
+      FocusNode? filledFocus,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Builder(
+                  builder: (context) => ElevatedButton(
+                    key: elevated,
+                    focusNode: elevatedFocus,
+                    style: primaryActionStyle(context),
+                    onPressed: enabled ? () {} : null,
+                    child: const Text('Go'),
+                  ),
+                ),
+                FilledButton(
+                  key: filled,
+                  focusNode: filledFocus,
+                  onPressed: enabled ? () {} : null,
+                  child: const Text('Go'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Material materialOf(WidgetTester tester, Key key) =>
+        tester.widget<Material>(
+          find
+              .descendant(of: find.byKey(key), matching: find.byType(Material))
+              .first,
+        );
+
+    TextStyle labelStyleOf(WidgetTester tester, Key key) => tester
+        .widget<DefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.descendant(
+                  of: find.byKey(key),
+                  matching: find.text('Go'),
+                ),
+                matching: find.byType(DefaultTextStyle),
+              )
+              .first,
+        )
+        .style;
+
+    InkWell inkOf(WidgetTester tester, Key key) => tester.widget<InkWell>(
+      find.descendant(of: find.byKey(key), matching: find.byType(InkWell)),
+    );
+
+    /// What a button draws in its present state: the fill, the elevation,
+    /// the shadow and tint, the shape, and the label's style.
+    Map<String, Object?> drawn(WidgetTester tester, Key key) {
+      final material = materialOf(tester, key);
+      return {
+        'color': material.color,
+        'elevation': material.elevation,
+        'shadowColor': material.shadowColor,
+        'surfaceTintColor': material.surfaceTintColor,
+        'shape': material.shape,
+        'type': material.type,
+        'materialTextStyle': material.textStyle,
+        'label': labelStyleOf(tester, key),
+        'size': tester.getSize(find.byKey(key)),
+      };
+    }
+
+    for (final MapEntry(key: name, value: theme) in themes.entries) {
+      for (final enabled in [true, false]) {
+        testWidgets(
+          'Given${name}Theme${enabled ? 'Enabled' : 'Disabled'}_WhenAnElevatedButtonTakesTheStyle_ThenItDrawsAsAFilledButton',
+          (tester) async {
+            await pumpPair(tester, theme, enabled: enabled);
+
+            expect(drawn(tester, elevated), drawn(tester, filled));
+            expect(materialOf(tester, elevated).elevation, 0);
+          },
+        );
+      }
+
+      testWidgets(
+        'Given${name}Theme_WhenEachButtonIsHovered_ThenTheElevatedOneDrawsAsTheFilledOne',
+        (tester) async {
+          await pumpPair(tester, theme, enabled: true);
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          addTearDown(mouse.removePointer);
+          await mouse.addPointer(location: Offset.zero);
+
+          await mouse.moveTo(tester.getCenter(find.byKey(elevated)));
+          await tester.pumpAndSettle();
+          final hoveredElevated = drawn(tester, elevated);
+          await mouse.moveTo(tester.getCenter(find.byKey(filled)));
+          await tester.pumpAndSettle();
+          final hoveredFilled = drawn(tester, filled);
+
+          expect(hoveredElevated, hoveredFilled);
+          expect(hoveredElevated['elevation'], 0);
+        },
+      );
+
+      testWidgets(
+        'Given${name}Theme_WhenEachButtonIsFocused_ThenTheElevatedOneDrawsAsTheFilledOne',
+        (tester) async {
+          FocusManager.instance.highlightStrategy =
+              FocusHighlightStrategy.alwaysTraditional;
+          addTearDown(
+            () => FocusManager.instance.highlightStrategy =
+                FocusHighlightStrategy.automatic,
+          );
+          final elevatedFocus = FocusNode();
+          final filledFocus = FocusNode();
+          addTearDown(elevatedFocus.dispose);
+          addTearDown(filledFocus.dispose);
+          await pumpPair(
+            tester,
+            theme,
+            enabled: true,
+            elevatedFocus: elevatedFocus,
+            filledFocus: filledFocus,
+          );
+
+          elevatedFocus.requestFocus();
+          await tester.pumpAndSettle();
+          final focusedElevated = drawn(tester, elevated);
+          filledFocus.requestFocus();
+          await tester.pumpAndSettle();
+          final focusedFilled = drawn(tester, filled);
+
+          expect(focusedElevated, focusedFilled);
+          expect(focusedElevated['elevation'], 0);
+        },
+      );
+
+      testWidgets(
+        'Given${name}Theme_WhenTheInkIsReadInEveryState_ThenTheElevatedOneTakesTheFilledOverlay',
+        (tester) async {
+          await pumpPair(tester, theme, enabled: true);
+          final elevatedInk = inkOf(tester, elevated).overlayColor!;
+          final filledInk = inkOf(tester, filled).overlayColor!;
+
+          for (final state in [
+            WidgetState.hovered,
+            WidgetState.focused,
+            WidgetState.pressed,
+          ]) {
+            expect(
+              elevatedInk.resolve({state}),
+              filledInk.resolve({state}),
+              reason: '$state',
+            );
+          }
+        },
+      );
+
+      testWidgets(
+        'Given${name}Theme_WhenAPrimaryActionIsDisabled_ThenItIsToldFromAnEnabledOne',
+        (tester) async {
+          await pumpPair(tester, theme, enabled: true);
+          final enabled = drawn(tester, elevated);
+          await pumpPair(tester, theme, enabled: false);
+          final disabled = drawn(tester, elevated);
+
+          expect(disabled['color'], isNot(enabled['color']));
+          expect(
+            (disabled['label']! as TextStyle).color,
+            isNot((enabled['label']! as TextStyle).color),
+          );
+          expect(
+            (enabled['size']! as Size).height,
+            greaterThanOrEqualTo(BifrostSizes.minTarget),
+          );
+        },
+      );
+    }
+  });
+
+  group('FailureLine and WarningLine', () {
+    const host = Key('host');
+
+    Future<void> pumpLine(
+      WidgetTester tester,
+      ThemeData theme,
+      Widget Function(Widget child) wrap,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Semantics(
+              key: host,
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  wrap(
+                    Semantics(
+                      liveRegion: true,
+                      child: const Text(
+                        'The URL encoding request is invalid.',
+                        key: Key('words'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Color wordsColour(WidgetTester tester) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byKey(const Key('words')),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style!
+        .color!;
+
+    for (final MapEntry(key: name, value: theme) in themes.entries) {
+      for (final (line, wrap) in <(String, Widget Function(Widget))>[
+        ('Failure', (child) => FailureLine(child: child)),
+        ('Warning', (child) => WarningLine(child: child)),
+      ]) {
+        testWidgets(
+          'Given${name}Theme${line}Line_WhenSemanticsAreRead_ThenTheyAreTheChildsAlone',
+          (tester) async {
+            final semantics = tester.ensureSemantics();
+            await pumpLine(tester, theme, (child) => child);
+            final alone = semanticsSummary(tester, find.byKey(host));
+            await pumpLine(tester, theme, wrap);
+            final lined = semanticsSummary(tester, find.byKey(host));
+
+            expect(lined, alone);
+            expect(alone, contains('isLiveRegion'));
+            expect(alone, contains('The URL encoding request is invalid.'));
+            semantics.dispose();
+          },
+        );
+      }
+
+      testWidgets(
+        'Given${name}Theme_WhenAFailureLineIsDrawn_ThenItsGlyphAndWordsAreTheErrorColour',
+        (tester) async {
+          await pumpLine(tester, theme, (child) => FailureLine(child: child));
+          final icon = tester.widget<Icon>(find.byType(Icon));
+
+          expect(icon.icon, Icons.error_outline);
+          expect(icon.color, theme.colorScheme.error);
+          expect(wordsColour(tester), theme.colorScheme.error);
+          expect(
+            find.ancestor(
+              of: find.byType(Icon),
+              matching: find.byType(ExcludeSemantics),
+            ),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'Given${name}Theme_WhenAWarningLineIsDrawn_ThenItsGlyphIsTheWarningColourAndItsWordsTheText',
+        (tester) async {
+          await pumpLine(tester, theme, (child) => WarningLine(child: child));
+          final icon = tester.widget<Icon>(find.byType(Icon));
+
+          expect(icon.icon, Icons.warning_amber_outlined);
+          expect(icon.color, theme.extension<BifrostColors>()!.warning);
+          expect(wordsColour(tester), theme.colorScheme.onSurface);
+          expect(
+            find.ancestor(
+              of: find.byType(Icon),
+              matching: find.byType(ExcludeSemantics),
+            ),
+            findsOneWidget,
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenNarrowLargeText_WhenALongFailureLineIsDrawn_ThenItWrapsWithoutOverflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpLine(
+          tester,
+          ChimeraTheme.light(),
+          (child) => FailureLine(child: child),
+        );
+
+        expect(tester.takeException(), isNull);
+        final glyph = tester.getRect(find.byType(Icon));
+        final words = tester.getRect(find.byKey(const Key('words')));
+        expect(glyph.right, lessThan(words.left));
+        expect(glyph.top, words.top);
+      },
+    );
+  });
+
+  group('monoOf', () {
+    Future<TextStyle> monoUnder(WidgetTester tester, ThemeData theme) async {
+      late TextStyle style;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Builder(
+            builder: (context) {
+              style = monoOf(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      return style;
+    }
+
+    testWidgets(
+      'GivenTheWeb_WhenMonoIsRead_ThenItFallsBackToBifrostsMonoThenRobotoThenTheBundledEmoji',
+      (tester) async {
+        for (final theme in [
+          ChimeraTheme.light(web: true),
+          ChimeraTheme.dark(web: true),
+        ]) {
+          final mono = await monoUnder(tester, theme);
+
+          expect(mono.fontFamilyFallback, [
+            ...?BifrostTextStyles.mono.fontFamilyFallback,
+            ...chimeraFontFallbackFor(web: true),
+          ]);
+          expect(mono.fontFamilyFallback, const [
+            'packages/bifrost_ui/JetBrains Mono',
+            'Roboto',
+            'Noto Color Emoji',
+          ]);
+        }
+      },
+    );
+
+    testWidgets(
+      'GivenANativePlatform_WhenMonoIsRead_ThenItFallsBackToBifrostsMonoAlone',
+      (tester) async {
+        final mono = await monoUnder(tester, ChimeraTheme.light(web: false));
+
+        expect(mono.fontFamilyFallback, const [
+          'packages/bifrost_ui/JetBrains Mono',
+        ]);
+      },
+    );
+
+    testWidgets(
+      'GivenEitherTheme_WhenMonoIsRead_ThenItIsBifrostsMonoInTheAmbientColour',
+      (tester) async {
+        for (final theme in themes.values) {
+          final mono = await monoUnder(tester, theme);
+
+          expect(mono.fontFamily, BifrostTextStyles.mono.fontFamily);
+          expect(mono.fontSize, BifrostTextStyles.mono.fontSize);
+          expect(mono.color, isNull);
+          expect(mono.inherit, isTrue);
+        }
+      },
+    );
+  });
+}

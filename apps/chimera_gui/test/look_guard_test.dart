@@ -24,6 +24,11 @@ void main() {
         'Task 6: four buttons sized by hand with styleFrom',
     'lib/cipher_encode_page.dart':
         'Task 6: four buttons sized by hand with styleFrom',
+    'lib/look.dart':
+        'primaryActionStyle builds the ButtonStyle of the filled button '
+        'for an ElevatedButton, each property read from the theme state by '
+        'state (the theme\'s filled style leaves its enabled fill and label '
+        'to FilledButton\'s defaults); no value is typed',
   };
 
   /// What no file outside [allowed] may write, and why.
