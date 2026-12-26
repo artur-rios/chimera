@@ -16,6 +16,11 @@
 //
 // The windows are 360 x 760, 768 x 1024 and 1440 x 900 at one pixel per
 // logical pixel, and the small one 320 x 568 with text at twice its size.
+// The main windows show a page from its top (or the place a scrolled state
+// names); the small one scrolls the widget that names the state (its first
+// asserted key, see `namingWidget`) into view, as a person would. Wherever
+// that widget is still outside the window, the capture is listed in
+// `offscreen.txt`, and in the small window it fails.
 // Every capture is drawn as Linux (a widget test's default platform is
 // Android; the application ships for the web, Linux and Windows), in the
 // theme the capture names, set both ways the application can read it: the
@@ -161,6 +166,26 @@ void _shoot(
       if (!screen.keepScroll) await scrollToTop(tester, screen);
       await revealIn(tester, screen);
       expectState(screen, screen.language);
+      // At twice the text size the state is scrolled into view; the main
+      // windows keep the page from its top, and only say when it is not.
+      if (small) await revealNaming(tester, screen);
+      final naming = namingWidget(screen, screen.language);
+      final element = naming.finder.evaluate().first;
+      if (!isInWindow(tester, element)) {
+        final where = windowRect(element);
+        recordOffscreen(
+          shot,
+          '${naming.name} is outside the window '
+          '(${where.left.round()}, ${where.top.round()}, '
+          '${where.width.round()} x ${where.height.round()}; the window is '
+          '${size.width.round()} x ${size.height.round()})',
+        );
+        if (small) {
+          throw StateError(
+            '${screen.name}: ${naming.name} is not in the small window.',
+          );
+        }
+      }
       await capture(tester, folder, shot, brightness);
     } on Object catch (error) {
       unreached = error;

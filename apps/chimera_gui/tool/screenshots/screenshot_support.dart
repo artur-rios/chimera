@@ -147,6 +147,58 @@ Future<void> settleImages(WidgetTester tester, {int rounds = 3}) async {
   }
 }
 
+/// Whether [element] is drawn in the window as it stands: laid out, inside
+/// the window and inside every clip above it (a scrolled page's viewport, a
+/// dialog's shape), and under no opacity of nought. A widget that fits in
+/// the window must be shown whole; one larger than the window, at least its
+/// middle. A widget built below the fold, ready to scroll in, or cut by the
+/// window's edge, is not drawn.
+bool isInWindow(WidgetTester tester, Element element) {
+  final object = element.renderObject;
+  if (object is! RenderBox || !object.attached || !object.hasSize) {
+    return false;
+  }
+  // Global coordinates are the window's physical pixels (the ratio is 1).
+  var shown = Offset.zero & tester.view.physicalSize;
+  RenderObject child = object;
+  for (var parent = child.parent; parent != null; parent = parent.parent) {
+    if (parent is RenderOpacity && parent.opacity == 0) return false;
+    if (parent is RenderAnimatedOpacity && parent.opacity.value == 0) {
+      return false;
+    }
+    if (parent.describeApproximatePaintClip(child) case final clip?) {
+      shown = shown.intersect(
+        MatrixUtils.transformRect(parent.getTransformTo(null), clip),
+      );
+    }
+    child = parent;
+  }
+  final box = MatrixUtils.transformRect(
+    object.getTransformTo(null),
+    Offset.zero & object.size,
+  );
+  final window = tester.view.physicalSize;
+  if (box.width <= window.width && box.height <= window.height) {
+    // Half a pixel of slack for edges that fall between pixels.
+    final within = shown.inflate(0.5);
+    return within.contains(box.topLeft) &&
+        within.contains(box.bottomRight - const Offset(0.01, 0.01));
+  }
+  return shown.contains(box.center);
+}
+
+/// Where [element] is drawn, in the window's coordinates, for a record.
+Rect windowRect(Element element) {
+  final object = element.renderObject;
+  if (object is! RenderBox || !object.attached || !object.hasSize) {
+    return Rect.zero;
+  }
+  return MatrixUtils.transformRect(
+    object.getTransformTo(null),
+    Offset.zero & object.size,
+  );
+}
+
 /// The element at the end of the tree's first-child chain: under the app's
 /// Theme whatever the widgets in between are.
 Element _leaf(WidgetTester tester) {
@@ -208,6 +260,13 @@ Future<void> capture(
 
 // --- Faults -----------------------------------------------------------------
 //
+// A third list, `offscreen.txt`, is not a fault of the application but of a
+// capture: the widget that names its state (see `namingWidget` in
+// `screens.dart`) is not in the window, so the picture does not show the
+// state its name says. One line per capture; recorded for the three main
+// windows, where a page is drawn from its top, and fatal for the small
+// window, where the harness scrolls the state into view.
+//
 // Two lists, kept apart, and neither fails the run: they are faults of the
 // application, which the "before" set exists to show. A layout overflow is
 // drawn in the capture with its stripes and listed in `overflows.txt`;
@@ -222,16 +281,20 @@ File _faultFile(String name) => File('build/screenshots/$screenshotSet/$name');
 
 final File _exceptionsFile = _faultFile('exceptions.txt');
 final File _overflowsFile = _faultFile('overflows.txt');
+final File _offscreenFile = _faultFile('offscreen.txt');
 
 int _exceptions = 0;
 int _overflows = 0;
+int _offscreen = 0;
 
-/// Deletes the set's `exceptions.txt` and `overflows.txt`, so an old run's
+/// Deletes the set's `exceptions.txt`, `overflows.txt` and `offscreen.txt`,
+/// so an old run's
 /// are never mistaken for this one's. Call it at the start of a run.
 void clearRecordedFaults() {
   _exceptions = 0;
   _overflows = 0;
-  for (final file in <File>[_exceptionsFile, _overflowsFile]) {
+  _offscreen = 0;
+  for (final file in <File>[_exceptionsFile, _overflowsFile, _offscreenFile]) {
     if (file.existsSync()) file.deleteSync();
   }
 }
@@ -299,6 +362,13 @@ void recordExceptions(String capture, List<String> faults) {
   _exceptions++;
 }
 
+/// Lists in `offscreen.txt` that the capture [capture] does not show what
+/// names its state ([description]).
+void recordOffscreen(String capture, String description) {
+  _append(_offscreenFile, '$capture: $description');
+  _offscreen++;
+}
+
 /// Says, at the end of a run, which fonts drew it, how many captures
 /// overflowed or threw, and where each list is.
 void reportRecordedFaults() {
@@ -309,6 +379,13 @@ void reportRecordedFaults() {
     print(
       '--- $_overflows capture(s) with a layout overflow, drawn in their '
       'captures: ${_overflowsFile.absolute.path}',
+    );
+  }
+  if (_offscreen > 0) {
+    // ignore: avoid_print
+    print(
+      '--- $_offscreen capture(s) not showing what names their state: '
+      '${_offscreenFile.absolute.path}',
     );
   }
   if (_exceptions > 0) {

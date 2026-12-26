@@ -38,6 +38,8 @@ import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'screenshot_support.dart';
+
 /// The moment every state is drawn at: what the cron page counts from.
 final DateTime fixedNow = DateTime.utc(2026, 12, 26, 9, 30);
 
@@ -279,6 +281,39 @@ Future<void> revealIn(WidgetTester tester, Screen screen) async {
     tester.element(target.first),
     alignment: screen.revealAlignment,
   );
+  await _rest(tester, screen);
+}
+
+/// What names [screen]'s state, the first of what it asserts: its first
+/// key, else its first text, else its first disabled button.
+({String name, Finder finder}) namingWidget(Screen screen, String localeTag) {
+  if (screen.shows.isNotEmpty) {
+    final key = screen.shows.first;
+    return (name: 'the key $key', finder: _key(key));
+  }
+  if (screen.showsText.isNotEmpty) {
+    final text = _text(localeTag, screen.showsText.first);
+    return (
+      name: 'the text "$text"',
+      finder: find.textContaining(text, findRichText: true),
+    );
+  }
+  if (screen.disabled.isNotEmpty) {
+    final key = screen.disabled.first;
+    return (name: 'the key $key', finder: _key(key));
+  }
+  throw StateError('${screen.name} asserts nothing that names it.');
+}
+
+/// Scrolls the page, as a person would, until the widget that names
+/// [screen]'s state has its middle in the window's middle, when it is not
+/// shown in the window already (see `isInWindow`). For the small window, where text at twice its
+/// size pushes a result or a failure below the fold.
+Future<void> revealNaming(WidgetTester tester, Screen screen) async {
+  final naming = namingWidget(screen, screen.language).finder;
+  final elements = naming.evaluate();
+  if (elements.isEmpty || isInWindow(tester, elements.first)) return;
+  await Scrollable.ensureVisible(elements.first, alignment: 0.5);
   await _rest(tester, screen);
 }
 
