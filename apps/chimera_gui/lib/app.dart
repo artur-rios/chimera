@@ -17,6 +17,7 @@ import 'card_page.dart';
 import 'certificate_convert_page.dart';
 import 'certificate_inspect_page.dart';
 import 'checksum_generate_page.dart';
+import 'chimera_theme.dart';
 import 'cipher_decode_page.dart';
 import 'cipher_encode_page.dart';
 import 'cron_page.dart';
@@ -1496,23 +1497,8 @@ final class _RoutedChimeraAppState extends State<_RoutedChimeraApp> {
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
       title: _catalog.lookup(_languageController.localeTag, 'app.name'),
-      theme: ThemeData(
-        brightness: Brightness.light,
-        colorSchemeSeed: const Color(0xFF6750A4),
-        // Preserve the web engine's Roboto fallback before emoji, including
-        // when a platform/system or monospace font is unavailable. Both fonts
-        // load before startup, so editing emoji never fetches a font.
-        fontFamilyFallback: kIsWeb
-            ? const ['Roboto', 'Noto Color Emoji']
-            : null,
-      ),
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-        colorSchemeSeed: const Color(0xFF6750A4),
-        fontFamilyFallback: kIsWeb
-            ? const ['Roboto', 'Noto Color Emoji']
-            : null,
-      ),
+      theme: ChimeraTheme.light(),
+      darkTheme: ChimeraTheme.dark(),
       themeMode: _themeController.mode,
     );
   }

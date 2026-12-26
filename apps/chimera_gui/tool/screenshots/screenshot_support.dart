@@ -27,9 +27,17 @@ String captureName(String state, Brightness brightness, String window) =>
 // --- Fonts ------------------------------------------------------------------
 
 /// The families of the application's `FontManifest.json` a capture is drawn
-/// with. `Noto Color Emoji` (4.9 MB of COLRv1 glyphs) is left out on purpose:
-/// no state types an emoji, and the test engine is not known to draw it.
-const List<String> _manifestFamilies = <String>['MaterialIcons'];
+/// with: the Material icons and Bifrost's two families, which its theme names
+/// in full (`packages/bifrost_ui/Geist`), as the manifest does. `Noto Color
+/// Emoji` (4.9 MB of COLRv1 glyphs) is left out on purpose: no state types an
+/// emoji, and the test engine is not known to draw it. (Bifrost's
+/// `loadBifrostFonts` would load every family of the manifest, the emoji
+/// font included.)
+const List<String> _manifestFamilies = <String>[
+  'MaterialIcons',
+  'packages/bifrost_ui/Geist',
+  'packages/bifrost_ui/JetBrains Mono',
+];
 
 Future<void>? _fontsLoading;
 
@@ -39,13 +47,14 @@ final List<String> fontsUsed = <String>[];
 
 /// Loads the fonts a capture is drawn with, so text is drawn with letters and
 /// icons with glyphs instead of the test engine's boxes: the Material icons
-/// from the application's `FontManifest.json`, and Roboto from the Flutter
-/// SDK's cache, the family Material's text styles name when the theme names
-/// none (what the application draws with today).
+/// and Bifrost's Geist and JetBrains Mono from the application's
+/// `FontManifest.json`, and Roboto from the Flutter SDK's cache, the family
+/// Material's text styles name when a theme names none (what the "before"
+/// set was drawn with).
 ///
 /// The test engine answers a family it does not know with its own box font,
 /// so a family the application names and this does not load is drawn as
-/// boxes: a set that brings its own families (Bifrost's) adds them here.
+/// boxes: a family the application starts to name is added here.
 ///
 /// The one place the fonts are chosen. Call it once, before the first frame;
 /// calling it again does nothing more.

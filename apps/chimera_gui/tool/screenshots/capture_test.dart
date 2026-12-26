@@ -30,8 +30,8 @@
 // - Emoji: the bundled `Noto Color Emoji` is not loaded (see
 //   `loadScreenshotFonts`), and no state types one.
 // - The web build's own fallbacks: on the web the theme names Roboto and then
-//   the emoji font as fallbacks; here text is Roboto from the Flutter SDK, as
-//   Material's text styles name it.
+//   the emoji font after Bifrost's JetBrains Mono; here text is Bifrost's
+//   Geist, and JetBrains Mono for what Geist lacks, as on Linux and Windows.
 // - A native page's work: no process runs. The forms are the real pages; a
 //   page running, failing, asking for confirmation or refused on the web is
 //   the page pumped with a fake service or `supported: false`, in the theme
