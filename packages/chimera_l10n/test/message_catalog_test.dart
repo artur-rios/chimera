@@ -108,6 +108,7 @@ void main() {
       'theme.title',
       'theme.description',
       'theme.label',
+      'theme.system',
       'theme.light',
       'theme.dark',
       'theme.saving',
@@ -120,6 +121,8 @@ void main() {
         expect(catalog.lookup(locale, key), isNot(key));
       }
     }
+    expect(catalog.lookup('en', 'theme.system'), 'System');
+    expect(catalog.lookup('pt-BR', 'theme.system'), 'Sistema');
   });
 
   test('GivenLanguageMessages_WhenLookedUp_ThenBothLocalesAreComplete', () {
@@ -2197,6 +2200,7 @@ void main() {
       'theme.title',
       'theme.description',
       'theme.label',
+      'theme.system',
       'theme.light',
       'theme.dark',
       'theme.saving',

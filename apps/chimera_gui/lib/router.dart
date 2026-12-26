@@ -1344,9 +1344,11 @@ final class _ThemePreferencePanel extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        final selectedLabel = controller.mode == ThemeMode.dark
-            ? _message('dark')
-            : _message('light');
+        final selectedLabel = switch (controller.mode) {
+          ThemeMode.system => _message('system'),
+          ThemeMode.light => _message('light'),
+          ThemeMode.dark => _message('dark'),
+        };
         final statusTheme = localeTag == 'pt-BR'
             ? selectedLabel.toLowerCase()
             : selectedLabel;
@@ -1392,6 +1394,10 @@ final class _ThemePreferencePanel extends StatelessWidget {
                       direction: Axis.vertical,
                       showSelectedIcon: true,
                       segments: [
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text(_message('system')),
+                        ),
                         ButtonSegment(
                           value: ThemeMode.light,
                           label: Text(_message('light')),

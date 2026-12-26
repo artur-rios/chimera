@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/app.dart';
 import 'package:chimera_platform/chimera_platform.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,9 +35,38 @@ void main() {
       Theme.of(tester.element(find.byKey(const Key('theme-selector'))))
           .brightness;
 
+  Set<ThemeMode> selected(WidgetTester tester) => tester
+      .widget<SegmentedButton<ThemeMode>>(
+        find.byKey(const Key('theme-selector')),
+      )
+      .selected;
+
+  String? focusedText(WidgetTester tester) {
+    final focused = FocusManager.instance.primaryFocus?.context?.widget;
+    if (focused == null) return null;
+    final texts = find.descendant(
+      of: find.byWidget(focused),
+      matching: find.byType(Text),
+    );
+    if (texts.evaluate().isEmpty) return null;
+    return tester.widget<Text>(texts.first).data;
+  }
+
+  bool focusIsWithin(WidgetTester tester, String key) {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null) return false;
+    return find
+        .ancestor(
+          of: find.byWidget(focused.widget),
+          matching: find.byKey(Key(key)),
+        )
+        .evaluate()
+        .isNotEmpty;
+  }
+
   for (final locale in ['en', 'pt-BR']) {
     testWidgets(
-      'Given${locale}_WhenHomeOpens_ThenLocalizedLightAndDarkSelectorRenders',
+      'Given${locale}_WhenHomeOpens_ThenLocalizedSystemLightAndDarkSelectorRenders',
       (tester) async {
         await pumpTheme(
           tester,
@@ -50,6 +80,56 @@ void main() {
         );
         expect(find.text(locale == 'en' ? 'Theme' : 'Tema'), findsOneWidget);
         expect(brightness(tester), Brightness.light);
+        expect(selected(tester), <ThemeMode>{ThemeMode.system});
+      },
+    );
+
+    testWidgets(
+      'Given${locale}StoredDark_WhenSystemSelected_ThenSystemIsStoredAndAnnounced',
+      (tester) async {
+        final gateway = _FakePreferenceGateway(stored: 'dark');
+        await pumpTheme(tester, locale: locale, gateway: gateway);
+        expect(brightness(tester), Brightness.dark);
+
+        await selectTheme(tester, locale == 'en' ? 'System' : 'Sistema');
+
+        expect(brightness(tester), Brightness.light);
+        expect(selected(tester), <ThemeMode>{ThemeMode.system});
+        expect(gateway.stored, 'system');
+        expect(
+          find.text(
+            locale == 'en'
+                ? 'System theme applied and saved.'
+                : 'Tema sistema aplicado e salvo.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'Given${locale}WriteFailure_WhenSystemSelected_ThenSystemAppliesAndLocalizedSessionStatusAppears',
+      (tester) async {
+        final gateway = _FakePreferenceGateway(
+          stored: 'dark',
+          writeFails: true,
+        );
+        await pumpTheme(tester, locale: locale, gateway: gateway);
+
+        await selectTheme(tester, locale == 'en' ? 'System' : 'Sistema');
+
+        expect(brightness(tester), Brightness.light);
+        expect(selected(tester), <ThemeMode>{ThemeMode.system});
+        expect(gateway.writes, <String>['system']);
+        expect(gateway.stored, 'dark');
+        expect(
+          find.text(
+            locale == 'en'
+                ? 'System theme is active for this session, but the preference was not saved.'
+                : 'O tema sistema está ativo nesta sessão, mas a preferência não foi salva.',
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -120,7 +200,41 @@ void main() {
   );
 
   testWidgets(
-    'GivenInvalidStoredTheme_WhenAppStarts_ThenLightDefaultDoesNotFail',
+    'GivenPlatformDarkAndNothingStored_WhenAppStarts_ThenDarkFollowsSystemUntilLightIsChosen',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final gateway = _FakePreferenceGateway();
+      await pumpTheme(tester, gateway: gateway);
+
+      expect(brightness(tester), Brightness.dark);
+      expect(selected(tester), <ThemeMode>{ThemeMode.system});
+
+      await selectTheme(tester, 'Light');
+
+      expect(brightness(tester), Brightness.light);
+      expect(gateway.stored, 'light');
+      expect(find.text('Light theme applied and saved.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenPlatformLightAndNothingStored_WhenPlatformTurnsDark_ThenAppFollows',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pumpTheme(tester, gateway: _FakePreferenceGateway());
+      expect(brightness(tester), Brightness.light);
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+
+      expect(brightness(tester), Brightness.dark);
+    },
+  );
+
+  testWidgets(
+    'GivenInvalidStoredTheme_WhenAppStarts_ThenSystemDefaultDoesNotFail',
     (tester) async {
       await pumpTheme(
         tester,
@@ -128,6 +242,7 @@ void main() {
       );
 
       expect(brightness(tester), Brightness.light);
+      expect(selected(tester), <ThemeMode>{ThemeMode.system});
       expect(find.byKey(const Key('theme-selector')), findsOneWidget);
       expect(find.byKey(const Key('theme-status')), findsNothing);
       expect(tester.takeException(), isNull);
@@ -135,14 +250,15 @@ void main() {
   );
 
   testWidgets(
-    'GivenUnavailableStorage_WhenAppStarts_ThenLightAndSessionOnlyStatusRender',
+    'GivenUnavailableStorage_WhenAppStarts_ThenSystemAndSessionOnlyStatusRender',
     (tester) async {
       await pumpTheme(tester, gateway: _FakePreferenceGateway(readFails: true));
 
       expect(brightness(tester), Brightness.light);
+      expect(selected(tester), <ThemeMode>{ThemeMode.system});
       expect(
         find.text(
-          'Light theme is active for this session, but the preference was not saved.',
+          'System theme is active for this session, but the preference was not saved.',
         ),
         findsOneWidget,
       );
@@ -171,6 +287,95 @@ void main() {
       semantics.dispose();
     },
   );
+
+  for (final size in const [Size(320, 800), Size(900, 1200)]) {
+    testWidgets(
+      'GivenWidth${size.width.toInt()}AndDoubleText_WhenThemeRendered_ThenSystemLightAndDarkSegmentsAreStackedAndAtLeast48Px',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpTheme(tester, gateway: _FakePreferenceGateway(), size: size);
+        final selector = find.byKey(const Key('theme-selector'));
+        await tester.ensureVisible(selector);
+        await tester.pumpAndSettle();
+
+        final segments = tester
+            .widget<SegmentedButton<ThemeMode>>(selector)
+            .segments;
+        expect(segments.map((segment) => segment.value), <ThemeMode>[
+          ThemeMode.system,
+          ThemeMode.light,
+          ThemeMode.dark,
+        ]);
+        double? previousTop;
+        for (final label in ['System', 'Light', 'Dark']) {
+          final segment = find.ancestor(
+            of: find.descendant(of: selector, matching: find.text(label)),
+            matching: find.byType(TextButton),
+          );
+          expect(segment, findsOneWidget, reason: label);
+          final rect = tester.getRect(segment);
+          expect(rect.height, greaterThanOrEqualTo(48), reason: label);
+          expect(rect.width, greaterThanOrEqualTo(48), reason: label);
+          if (previousTop != null) {
+            expect(rect.top, greaterThan(previousTop), reason: label);
+          }
+          previousTop = rect.top;
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenHomeFirstButtonFocused_WhenTabbed_ThenThemeSegmentsComeInOrderAndLanguageIsReachedWithin120Tabs',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      // Update checks on, so that home shows all 52 of its buttons.
+      await tester.pumpWidget(
+        ChimeraApp(
+          preferenceGateway: _FakePreferenceGateway(),
+          updateChecksEnabled: true,
+          updateChecker: () async => ChimeraSuccess<UpdateCheckResult>(
+            UpdateCheckResult.current(SemanticVersion.parse('1.0.0')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(ElevatedButton, skipOffstage: false),
+        findsNWidgets(52),
+      );
+      final first = find.byKey(const Key('open-dotnet-test'));
+      Focus.of(
+        tester.element(find.descendant(of: first, matching: find.byType(Text))),
+      ).requestFocus();
+      await tester.pump();
+      expect(focusIsWithin(tester, 'open-dotnet-test'), isTrue);
+
+      final themeStops = <String?>[];
+      var tabs = 0;
+      while (tabs < 120 && !focusIsWithin(tester, 'language-selector')) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        tabs++;
+        if (focusIsWithin(tester, 'theme-selector')) {
+          themeStops.add(focusedText(tester));
+        }
+      }
+
+      expect(
+        focusIsWithin(tester, 'language-selector'),
+        isTrue,
+        reason: 'language selector not focused after $tabs Tabs',
+      );
+      expect(tabs, lessThanOrEqualTo(120));
+      expect(themeStops, <String>['System', 'Light', 'Dark']);
+    },
+  );
 }
 
 final class _FakePreferenceGateway implements PreferenceGateway {
@@ -189,6 +394,7 @@ final class _FakePreferenceGateway implements PreferenceGateway {
 
   @override
   Future<ChimeraResult<String?>> read(PreferenceKey key) async {
+    if (key != PreferenceKey.theme) return const ChimeraSuccess<String?>(null);
     if (readFails) {
       return const ChimeraFailure<String?>(
         kind: FailureKind.access,
