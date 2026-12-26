@@ -22,7 +22,7 @@ results across browser, desktop, and CLI surfaces.
 Utility operations are stateless. Chimera has no database and stores no input,
 output, or operation history. Only two user preferences persist locally:
 
-- Theme: light or dark.
+- Theme: system, light, or dark, with system (the device's appearance) as default.
 - Interface language: English or Brazilian Portuguese, with English as default.
 
 ## Data Access

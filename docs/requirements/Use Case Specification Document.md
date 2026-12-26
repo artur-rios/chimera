@@ -1062,14 +1062,14 @@ graph LR
 | --- | --- |
 | **ID** | UC-42 |
 | **Actors** | Developer |
-| **Description** | Select and persist the light or dark theme. |
+| **Description** | Select and persist the system, light, or dark theme. |
 | **Preconditions** | An interactive Chimera interface is running. |
 | **Postconditions** | The selected theme is applied and stored locally. |
 | **Requirements** | FR-PL-07 |
 
 **Main Flow**
 
-1. The developer selects light or dark theme.
+1. The developer selects the system, light, or dark theme; the system theme, the default, follows the device's appearance.
 2. Chimera applies the theme and stores the value locally.
 3. A later launch restores the stored value.
 
@@ -1078,7 +1078,7 @@ graph LR
 | ID | Condition | Outcome |
 | --- | --- | --- |
 | AF-01 | Local preference storage is unavailable. | Apply the theme for the current session and report that it was not saved. |
-| AF-02 | A stored value is invalid. | Use the light default without failing application startup. |
+| AF-02 | A stored value is invalid. | Use the system default without failing application startup. |
 
 ### UC-43: Change Language
 

@@ -55,7 +55,7 @@ exist during an operation or in the small local preference store.
 | --- | --- |
 | Utility selection | Must identify one supported utility and one operation that utility exposes. |
 | Operation input | Required inputs must be present and valid for the selected format, algorithm, or standard. Chimera imposes no product-specific size limit beyond platform resource constraints. |
-| Theme preference | Must be either light or dark. |
+| Theme preference | Must be system, light, or dark; absent or invalid values resolve to system, which follows the device's appearance. |
 | Language preference | Must be either English or Brazilian Portuguese; absent values resolve to English. |
 | Synthetic person locale | Must be either US or Brazil, and every locale-dependent field must use that locale's conventions. |
 | US identifier type | Must be SSN, ITIN, or EIN and satisfy the applicable official structural rules. |
