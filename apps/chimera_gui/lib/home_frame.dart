@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The frame of home (`/`): no bar (home has none: it is the app's only
@@ -108,9 +111,14 @@ class HomeGrid extends StatelessWidget {
   }
 }
 
-/// Home's two preference panels: side by side and equally wide from a
-/// window [sideBySideFrom] wide, [first] at the start; one above the other
-/// below it, [first] on top. Each is at most [panelMaxWidth] wide.
+/// Home's two preference panels: side by side, equally wide and equally
+/// tall from a window [sideBySideFrom] wide, [first] at the start; one above
+/// the other below it, [first] on top. Each is at most [panelMaxWidth] wide.
+/// They are [gap] apart, the grid's gap, so that side by side they stand on
+/// the two-column grid's columns.
+///
+/// The edge is the window's width itself: 768 is not one of Bifrost's
+/// window classes (a medium window from 600 has no room for two panels).
 ///
 /// Each panel is its own focus traversal group, so that Tab visits all of
 /// [first]'s controls before [second]'s in both layouts (side by side,
@@ -126,8 +134,8 @@ class HomePanels extends StatelessWidget {
   /// The narrowest window in which the panels stand side by side.
   static const double sideBySideFrom = 768;
 
-  /// The space between the two panels.
-  static const double gap = BifrostSpace.s16;
+  /// The space between the two panels: the grid's.
+  static const double gap = HomeGrid.gap;
 
   /// The panel at the start, or on top.
   final Widget first;
@@ -150,14 +158,7 @@ class HomePanels extends StatelessWidget {
         alignment: AlignmentDirectional.topStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 2 * panelMaxWidth + gap),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: a),
-              const SizedBox(width: gap),
-              Expanded(child: b),
-            ],
-          ),
+          child: _EqualPair(gap: gap, children: [a, b]),
         ),
       );
     }
@@ -180,4 +181,132 @@ class HomePanels extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Two children side by side, [gap] apart, equally wide and both as tall as
+/// the taller one: each is laid out at its own height, then the shorter is
+/// laid out again at the taller's.
+///
+/// Not an `IntrinsicHeight` around a `Row`: a vertical `SegmentedButton`
+/// reports the height of one segment as its intrinsic height, not of all of
+/// them, so the panel holding one would be given too little room.
+class _EqualPair extends MultiChildRenderObjectWidget {
+  const _EqualPair({required this.gap, required super.children});
+
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEqualPair(gap, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderEqualPair renderObject) {
+    renderObject
+      ..gap = gap
+      ..textDirection = Directionality.of(context);
+  }
+}
+
+class _EqualPairParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualPair extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EqualPairParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EqualPairParentData> {
+  _RenderEqualPair(this._gap, this._textDirection);
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EqualPairParentData) {
+      child.parentData = _EqualPairParentData();
+    }
+  }
+
+  List<RenderBox> get _children => getChildrenAsList();
+
+  double _childWidth(double width) =>
+      ((width - _gap * (childCount - 1)) / childCount).clamp(0, width);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _children.fold(0.0, (sum, c) => sum + c.getMinIntrinsicWidth(height)) +
+      _gap * (childCount - 1);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _children.fold(0.0, (sum, c) => sum + c.getMaxIntrinsicWidth(height)) +
+      _gap * (childCount - 1);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _children.fold(
+    0.0,
+    (most, c) => math.max(most, c.getMinIntrinsicHeight(_childWidth(width))),
+  );
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _children.fold(
+    0.0,
+    (most, c) => math.max(most, c.getMaxIntrinsicHeight(_childWidth(width))),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = _childWidth(constraints.maxWidth);
+    final height = _children.fold(
+      0.0,
+      (most, c) => math.max(
+        most,
+        c.getDryLayout(BoxConstraints.tightFor(width: width)).height,
+      ),
+    );
+    return constraints.constrain(Size(constraints.maxWidth, height));
+  }
+
+  @override
+  void performLayout() {
+    final children = _children;
+    final width = _childWidth(constraints.maxWidth);
+    var height = 0.0;
+    for (final child in children) {
+      child.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+      height = math.max(height, child.size.height);
+    }
+    var x = 0.0;
+    for (final child in children) {
+      if (child.size.height != height) {
+        child.layout(BoxConstraints.tight(Size(width, height)));
+      }
+      final data = child.parentData! as _EqualPairParentData;
+      data.offset = Offset(
+        _textDirection == TextDirection.ltr
+            ? x
+            : constraints.maxWidth - x - width,
+        0,
+      );
+      x += width + _gap;
+    }
+    size = constraints.constrain(Size(constraints.maxWidth, height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }

@@ -305,6 +305,21 @@ void main() {
       );
     }
 
+    for (final width in [768.0, 1440.0]) {
+      testWidgets(
+        'GivenAWindow${width.toInt()}WideAndPanelsOfUnequalContent_WhenHomePanelsAreDrawn_ThenTheShorterStretchesToTheTallersHeight',
+        (tester) async {
+          await pumpAt(tester, Size(width, 900), panels());
+          final first = tester.getRect(find.byKey(const Key('first')));
+          final second = tester.getRect(find.byKey(const Key('second')));
+          final tallest = tester.getRect(find.byKey(const Key('first-2')));
+
+          expect(first.height, second.height);
+          expect(second.bottom, greaterThanOrEqualTo(tallest.bottom));
+        },
+      );
+    }
+
     for (final width in [320.0, 360.0, 600.0, 767.0]) {
       testWidgets(
         'GivenAWindow${width.toInt()}Wide_WhenHomePanelsAreDrawn_ThenTheyAreStackedFirstAboveAndCapped',

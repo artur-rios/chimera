@@ -539,6 +539,62 @@ void main() {
       },
     );
   }
+
+  Rect panelOf(WidgetTester tester, String key) => tester.getRect(
+    find
+        .ancestor(
+          of: find.byKey(Key(key), skipOffstage: false),
+          matching: find.byType(FocusTraversalGroup),
+        )
+        .first,
+  );
+
+  testWidgets(
+    'GivenAWindow768Wide_WhenHomeIsDrawn_ThenThePanelsStandOnTheGridsTwoColumns',
+    (tester) async {
+      await pumpHome(tester, size: const Size(768, 1024));
+      final theme = panelOf(tester, 'theme-selector');
+      final language = panelOf(tester, 'language-selector');
+      // The last full row: a button in the first and one in the second
+      // column.
+      final start = tester.getRect(button(keys[keys.length - 4]));
+      final end = tester.getRect(button(keys[keys.length - 3]));
+
+      expect(start.top, end.top, reason: 'not one row');
+      expect(theme.left, start.left);
+      expect(theme.right, closeTo(start.right, 0.01));
+      expect(language.left, closeTo(end.left, 0.01));
+      expect(language.right, closeTo(end.right, 0.01));
+    },
+  );
+
+  for (final width in [768.0, 1440.0]) {
+    testWidgets(
+      'GivenAWindow${width.toInt()}Wide_WhenHomeIsDrawn_ThenTheSideBySidePanelsAreEquallyTall',
+      (tester) async {
+        await pumpHome(tester, size: Size(width, 900));
+        final theme = panelOf(tester, 'theme-selector');
+        final language = panelOf(tester, 'language-selector');
+
+        expect(language.top, theme.top);
+        expect(language.height, theme.height);
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenDoubleText_WhenAHomeButtonIsDrawn_ThenItsChevronKeepsTheButtonsIconSize',
+    (tester) async {
+      await pumpHome(tester, size: const Size(320, 568), textScale: 2);
+      final chevron = find.descendant(
+        of: button(keys.first),
+        matching: find.byIcon(Icons.chevron_right),
+      );
+      final size = IconTheme.of(tester.element(chevron)).size!;
+
+      expect(tester.getSize(chevron), Size.square(size));
+    },
+  );
 }
 
 /// The contrast ratio of two opaque colours (WCAG 2.2).
