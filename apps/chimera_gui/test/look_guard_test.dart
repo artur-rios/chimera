@@ -11,24 +11,41 @@ import 'package:flutter_test/flutter_test.dart';
 /// `BifrostTheme.light(` and `.dark(`: named constructors, not a `…Theme(`
 /// widget or a `ThemeData(`, so it needs no exception.
 void main() {
-  /// The files still allowed to restyle by hand, each with the task of the
-  /// plan (`docs/superpowers/plans/2026-12-26-bifrost-redesign.md`) that
-  /// clears it. The list shrinks as the pages are restyled, to the one file
-  /// whose exceptions are named and bounded.
-  const allowed = <String, String>{
-    'lib/alphabet_decode_page.dart':
-        'Task 6: five buttons sized by hand with styleFrom',
-    'lib/alphabet_encode_page.dart':
-        'Task 6: five buttons sized by hand with styleFrom',
-    'lib/cipher_decode_page.dart':
-        'Task 6: four buttons sized by hand with styleFrom',
-    'lib/cipher_encode_page.dart':
-        'Task 6: four buttons sized by hand with styleFrom',
-    'lib/look.dart':
-        'primaryActionStyle builds the ButtonStyle of the filled button '
-        'for an ElevatedButton, each property read from the theme state by '
-        'state (the theme\'s filled style leaves its enabled fill and label '
-        'to FilledButton\'s defaults); no value is typed',
+  /// The files still allowed to restyle by hand, each with the patterns
+  /// of [forbidden] it may match, and why. A pattern given a count may match
+  /// exactly that many times; one given null, any number of times. Every
+  /// other pattern stays forbidden in the file. The page files carry the
+  /// task of the plan (`docs/superpowers/plans/2026-12-26-bifrost-redesign.md`)
+  /// that clears them; the list shrinks as the pages are restyled, to the
+  /// one file whose exceptions are named and bounded.
+  const allowed = <String, ({String reason, Map<String, int?> may})>{
+    'lib/alphabet_decode_page.dart': (
+      reason: 'Task 6: five buttons sized by hand with styleFrom',
+      may: {'a button styled by hand': null},
+    ),
+    'lib/alphabet_encode_page.dart': (
+      reason: 'Task 6: five buttons sized by hand with styleFrom',
+      may: {'a button styled by hand': null},
+    ),
+    'lib/cipher_decode_page.dart': (
+      reason: 'Task 6: four buttons sized by hand with styleFrom',
+      may: {'a button styled by hand': null},
+    ),
+    'lib/cipher_encode_page.dart': (
+      reason: 'Task 6: four buttons sized by hand with styleFrom',
+      may: {'a button styled by hand': null},
+    ),
+    // Bounded to primaryActionStyle's one ButtonStyle: a second one, or any
+    // other way of restyling by hand, in the file every page draws from is
+    // caught as anywhere else.
+    'lib/look.dart': (
+      reason:
+          'primaryActionStyle builds the ButtonStyle of the filled button '
+          'for an ElevatedButton, each property read from the theme state by '
+          "state (the theme's filled style leaves its enabled fill and label "
+          "to FilledButton's defaults); no value is typed",
+      may: {'a ButtonStyle built by hand': 1},
+    ),
   };
 
   /// What no file outside [allowed] may write, and why.
@@ -70,6 +87,9 @@ void main() {
     for (final MapEntry(key: what, value: pattern) in forbidden.entries)
       if (pattern.hasMatch(source)) what,
   ];
+
+  int count(String source, String what) =>
+      forbidden[what]!.allMatches(source).length;
 
   test(
     'GivenEachWayOfRestylingByHand_WhenItIsWritten_ThenAPatternCatchesIt',
@@ -127,11 +147,24 @@ void main() {
     );
   });
 
-  test('GivenLib_WhenScanned_ThenNoColourLiteralOrThemeOverrideIsOutsideTheNamedFiles', () {
+  /// What [source], the file at [path], writes that its exceptions in
+  /// [allowed] do not allow: every pattern it is not named for, and a named
+  /// one matched another number of times than pinned.
+  List<String> offences(String path, String source) {
+    final may = allowed[path]?.may ?? const <String, int?>{};
+    return [
+      for (final what in matches(source))
+        if (!may.containsKey(what))
+          '$path: $what'
+        else if (may[what] case final times? when count(source, what) != times)
+          '$path: $what ${count(source, what)} times, allowed $times',
+    ];
+  }
+
+  test('GivenLib_WhenScanned_ThenNoColourLiteralOrThemeOverrideIsOutsideTheNamedExceptions', () {
     final offenders = [
       for (final MapEntry(key: path, value: source) in sources().entries)
-        if (!allowed.containsKey(path))
-          for (final what in matches(source)) '$path: $what',
+        ...offences(path, source),
     ];
 
     expect(
@@ -144,18 +177,46 @@ void main() {
     );
   });
 
-  test('GivenTheNamedFiles_WhenScanned_ThenEachStillRestylesByHand', () {
-    // The complement: a named file that no longer needs its exception is
-    // an allowance the next change could use unnoticed. Take it out.
+  test(
+    'GivenAnExceptionBoundToOneUse_WhenASecondIsWritten_ThenTheScanCatchesIt',
+    () {
+      const one = 'ButtonStyle(textStyle: a)';
+      const two = 'ButtonStyle(textStyle: a); ButtonStyle(textStyle: b)';
+
+      expect(offences('lib/look.dart', one), isEmpty);
+      expect(offences('lib/look.dart', two), [
+        'lib/look.dart: a ButtonStyle built by hand 2 times, allowed 1',
+      ]);
+      expect(offences('lib/look.dart', '$one; Colors.red'), [
+        'lib/look.dart: a colour literal',
+      ]);
+      expect(offences('lib/alphabet_decode_page.dart', 'ButtonStyle(x)'), [
+        'lib/alphabet_decode_page.dart: a ButtonStyle built by hand',
+      ]);
+    },
+  );
+
+  test('GivenTheNamedExceptions_WhenScanned_ThenEachIsStillUsedAsNamed', () {
+    // The complement: an exception no longer used, or used another number
+    // of times than pinned, is an allowance the next change could use
+    // unnoticed. Take it out, or pin the new count.
     final all = sources();
 
     expect(
       [
-        for (final path in allowed.keys)
-          if (matches(all[path] ?? '').isEmpty) path,
+        for (final MapEntry(key: path, value: (reason: _, :may))
+            in allowed.entries)
+          if (!all.containsKey(path))
+            '$path: no such file'
+          else
+            for (final MapEntry(key: what, value: times) in may.entries)
+              if (count(all[path]!, what) == 0 ||
+                  (times != null && count(all[path]!, what) != times))
+                '$path: $what ${count(all[path]!, what)} times',
       ],
       isEmpty,
-      reason: 'these no longer restyle by hand: remove them from the list',
+      reason: 'these exceptions are no longer used as named',
     );
+    expect(allowed['lib/look.dart']!.may, {'a ButtonStyle built by hand': 1});
   });
 }
