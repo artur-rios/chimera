@@ -104,6 +104,24 @@ void main() {
   });
 
   testWidgets(
+    'GivenAResult_WhenShown_ThenItsHeadingIsSpacedFromItsContentAsEveryPanels',
+    (tester) async {
+      await pumpPage(tester);
+      await generate(tester, '5');
+      final heading = find.descendant(
+        of: find.byType(ResultPanel),
+        matching: find.text('Generated identifiers'),
+      );
+
+      expect(
+        tester.getTopLeft(control('output')).dy -
+            tester.getBottomLeft(heading).dy,
+        BifrostSpace.s8,
+      );
+    },
+  );
+
+  testWidgets(
     'GivenAFailure_WhenItIsShown_ThenItIsAFailureLineAroundThePagesOwnWords',
     (tester) async {
       await pumpPage(tester);

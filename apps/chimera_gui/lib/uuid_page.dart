@@ -287,6 +287,7 @@ final class _UuidPageState extends State<UuidPage> {
                         _label('resultLabel'),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      const SizedBox(height: BifrostSpace.s8),
                       SelectableText(
                         output.values.join('\n'),
                         key: const Key('uuid-output'),
