@@ -21,8 +21,6 @@ void main() {
     // Task 6: the encoders and decoders.
     'lib/alphabet_decode_page.dart': 'Task 6',
     'lib/alphabet_encode_page.dart': 'Task 6',
-    'lib/base64_decode_page.dart': 'Task 6',
-    'lib/base64_encode_page.dart': 'Task 6',
     'lib/certificate_convert_page.dart': 'Task 6',
     'lib/certificate_inspect_page.dart': 'Task 6',
     'lib/checksum_generate_page.dart': 'Task 6',

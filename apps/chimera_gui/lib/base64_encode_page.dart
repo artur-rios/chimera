@@ -1,11 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef Base64EncodeFilePicker = Future<List<int>?> Function();
 typedef Base64EncodeFileSaver = Future<bool> Function(
@@ -255,12 +260,7 @@ final class _Base64EncodePageState extends State<Base64EncodePage> {
             '${output.inputByteCount}\n'
             '${_message('base64Encode.outputCharacterCountLabel')}: '
             '${output.outputCharacterCount}',
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
+        child: ResultPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -268,14 +268,15 @@ final class _Base64EncodePageState extends State<Base64EncodePage> {
                 _message('base64Encode.outputLabel'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: BifrostSpace.s8),
               ExcludeSemantics(
                 child: SelectableText(
                   output.encoded,
                   key: const Key('base64-encode-result'),
+                  style: monoOf(context),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: BifrostSpace.s12),
               Text(
                 '${_message('base64Encode.inputByteCountLabel')}: '
                 '${output.inputByteCount}',
@@ -294,134 +295,120 @@ final class _Base64EncodePageState extends State<Base64EncodePage> {
   @override
   Widget build(BuildContext context) {
     final fileBytes = _fileBytes;
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('base64Encode.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: FocusTraversalGroup(
-                policy: OrderedTraversalPolicy(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _ordered(
-                      1,
-                      TextField(
-                        key: const Key('base64-encode-input'),
-                        controller: _inputController,
-                        autofocus: true,
-                        enabled: !_isRunning,
-                        minLines: 3,
-                        maxLines: 8,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        onChanged: _textChanged,
-                        decoration: InputDecoration(
-                          labelText: _message('base64Encode.inputLabel'),
-                          border: const OutlineInputBorder(),
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        _ordered(
-                          2,
-                          OutlinedButton.icon(
-                            key: const Key('base64-encode-file'),
-                            onPressed: _isRunning ? null : _loadFile,
-                            icon: const Icon(Icons.file_open),
-                            label: Text(_message('base64Encode.fileAction')),
-                          ),
-                        ),
-                        _ordered(
-                          3,
-                          OutlinedButton.icon(
-                            key: const Key('base64-encode-paste'),
-                            onPressed: _isRunning ? null : _paste,
-                            icon: const Icon(Icons.content_paste),
-                            label: Text(_message('base64Encode.pasteAction')),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (fileBytes != null) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          '${_message('base64Encode.inputByteCountLabel')}: '
-                          '${fileBytes.length}',
-                          key: const Key('base64-encode-file-summary'),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    _ordered(
-                      4,
-                      ElevatedButton(
-                        key: const Key('base64-encode-submit'),
-                        onPressed: _isRunning ? null : _submit,
-                        child: Text(_message('base64Encode.submitAction')),
-                      ),
-                    ),
-                    if (_error case final error?) ...<Widget>[
-                      const SizedBox(height: 24),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          error,
-                          key: const Key('base64-encode-error'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (_notice case final notice?) ...<Widget>[
-                      const SizedBox(height: 16),
-                      Semantics(liveRegion: true, child: Text(notice)),
-                    ],
-                    if (_output case final output?) ...<Widget>[
-                      const SizedBox(height: 24),
-                      _result(output),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: <Widget>[
-                          _ordered(
-                            6,
-                            OutlinedButton.icon(
-                              key: const Key('base64-encode-copy'),
-                              onPressed: _isRunning ? null : _copy,
-                              icon: const Icon(Icons.copy),
-                              label: Text(_message('base64Encode.copyAction')),
-                            ),
-                          ),
-                          _ordered(
-                            7,
-                            OutlinedButton.icon(
-                              key: const Key('base64-encode-save'),
-                              onPressed: _isRunning ? null : _save,
-                              icon: const Icon(Icons.save_alt),
-                              label: Text(_message('base64Encode.saveAction')),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+    return ToolPage(
+      title: _message('base64Encode.pageTitle'),
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _ordered(
+              1,
+              TextField(
+                key: const Key('base64-encode-input'),
+                controller: _inputController,
+                autofocus: true,
+                enabled: !_isRunning,
+                minLines: 3,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                onChanged: _textChanged,
+                decoration: InputDecoration(
+                  labelText: _message('base64Encode.inputLabel'),
+                  alignLabelWithHint: true,
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: BifrostSpace.s8),
+            Wrap(
+              spacing: BifrostSpace.s8,
+              runSpacing: BifrostSpace.s8,
+              children: <Widget>[
+                _ordered(
+                  2,
+                  OutlinedButton.icon(
+                    key: const Key('base64-encode-file'),
+                    onPressed: _isRunning ? null : _loadFile,
+                    icon: const Icon(Icons.file_open),
+                    label: Text(_message('base64Encode.fileAction')),
+                  ),
+                ),
+                _ordered(
+                  3,
+                  OutlinedButton.icon(
+                    key: const Key('base64-encode-paste'),
+                    onPressed: _isRunning ? null : _paste,
+                    icon: const Icon(Icons.content_paste),
+                    label: Text(_message('base64Encode.pasteAction')),
+                  ),
+                ),
+              ],
+            ),
+            if (fileBytes != null) ...<Widget>[
+              const SizedBox(height: BifrostSpace.s8),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '${_message('base64Encode.inputByteCountLabel')}: '
+                  '${fileBytes.length}',
+                  key: const Key('base64-encode-file-summary'),
+                ),
+              ),
+            ],
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              4,
+              ElevatedButton(
+                key: const Key('base64-encode-submit'),
+                style: primaryActionStyle(context),
+                onPressed: _isRunning ? null : _submit,
+                child: Text(_message('base64Encode.submitAction')),
+              ),
+            ),
+            if (_error case final error?) ...<Widget>[
+              const SizedBox(height: BifrostSpace.s24),
+              FailureLine(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(error, key: const Key('base64-encode-error')),
+                ),
+              ),
+            ],
+            if (_notice case final notice?) ...<Widget>[
+              const SizedBox(height: BifrostSpace.s16),
+              Semantics(liveRegion: true, child: Text(notice)),
+            ],
+            if (_output case final output?) ...<Widget>[
+              const SizedBox(height: BifrostSpace.s24),
+              _result(output),
+              const SizedBox(height: BifrostSpace.s8),
+              Wrap(
+                spacing: BifrostSpace.s8,
+                runSpacing: BifrostSpace.s8,
+                children: <Widget>[
+                  _ordered(
+                    6,
+                    OutlinedButton.icon(
+                      key: const Key('base64-encode-copy'),
+                      onPressed: _isRunning ? null : _copy,
+                      icon: const Icon(Icons.copy),
+                      label: Text(_message('base64Encode.copyAction')),
+                    ),
+                  ),
+                  _ordered(
+                    7,
+                    OutlinedButton.icon(
+                      key: const Key('base64-encode-save'),
+                      onPressed: _isRunning ? null : _save,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(_message('base64Encode.saveAction')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -33,7 +33,6 @@ Future<void> pumpLook(
 /// Brings [target] into view and taps it, then settles.
 Future<void> tapInView(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
   await tester.tap(target);
   await tester.pumpAndSettle();
 }
