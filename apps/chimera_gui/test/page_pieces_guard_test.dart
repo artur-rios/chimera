@@ -29,8 +29,6 @@ void main() {
     'lib/gzip_compress_page.dart': 'Task 6',
     'lib/gzip_decompress_page.dart': 'Task 6',
     'lib/hash_generate_page.dart': 'Task 6',
-    'lib/html_decode_page.dart': 'Task 6',
-    'lib/html_encode_page.dart': 'Task 6',
     'lib/jwt_create_page.dart': 'Task 6',
     'lib/jwt_inspect_page.dart': 'Task 6',
     'lib/qr_decode_page.dart': 'Task 6',
