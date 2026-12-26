@@ -33,6 +33,20 @@ void main() {
     child: Text(label ?? 'Tool $index'),
   );
 
+  /// A panel of [count] buttons, keyed `<name>-<index>`.
+  Widget panel(String name, int count) => Column(
+    key: Key(name),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var index = 0; index < count; index++)
+        TextButton(
+          key: Key('$name-$index'),
+          onPressed: () {},
+          child: Text('$name $index'),
+        ),
+    ],
+  );
+
   group('HomeFrame', () {
     testWidgets(
       'GivenHomeFrame_WhenBuilt_ThenItHasOneScaffoldOneScrollViewASafeAreaAndNoBar',
@@ -262,5 +276,92 @@ void main() {
         expect(visited, [for (var index = 0; index < 9; index++) index]);
       },
     );
+  });
+
+  group('HomePanels', () {
+    Widget panels() => HomeFrame(
+      child: HomePanels(
+        panelMaxWidth: 520,
+        first: panel('first', 3),
+        second: panel('second', 2),
+      ),
+    );
+
+    for (final width in [768.0, 1024.0, 1440.0, 2000.0]) {
+      testWidgets(
+        'GivenAWindow${width.toInt()}Wide_WhenHomePanelsAreDrawn_ThenTheyStandSideBySideFirstAtTheStartEquallyWideAndCapped',
+        (tester) async {
+          await pumpAt(tester, Size(width, 900), panels());
+          final first = tester.getRect(find.byKey(const Key('first')));
+          final second = tester.getRect(find.byKey(const Key('second')));
+          final inset = bifrostPageInset(bifrostWindowClassFor(width));
+
+          expect(first.top, second.top);
+          expect(first.left, inset);
+          expect(second.left - first.right, HomePanels.gap);
+          expect(first.width, second.width);
+          expect(first.width, lessThanOrEqualTo(520));
+        },
+      );
+    }
+
+    for (final width in [320.0, 360.0, 600.0, 767.0]) {
+      testWidgets(
+        'GivenAWindow${width.toInt()}Wide_WhenHomePanelsAreDrawn_ThenTheyAreStackedFirstAboveAndCapped',
+        (tester) async {
+          await pumpAt(tester, Size(width, 900), panels());
+          final first = tester.getRect(find.byKey(const Key('first')));
+          final second = tester.getRect(find.byKey(const Key('second')));
+          final inset = bifrostPageInset(bifrostWindowClassFor(width));
+          final room = width - 2 * inset;
+
+          expect(second.top - first.bottom, HomePanels.gap);
+          expect(first.left, inset);
+          expect(second.left, inset);
+          expect(first.width, room < 520 ? room : 520);
+          expect(second.width, first.width);
+        },
+      );
+    }
+
+    for (final width in [360.0, 1440.0]) {
+      testWidgets(
+        'GivenAWindow${width.toInt()}Wide_WhenTabbedThroughHomePanels_ThenTheFirstPanelsControlsComeBeforeTheSeconds',
+        (tester) async {
+          await pumpAt(tester, Size(width, 900), panels());
+          final visited = <String>[];
+          for (var tab = 0; tab < 5; tab++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            final focused = FocusManager.instance.primaryFocus!.context!;
+            for (final key in [
+              'first-0',
+              'first-1',
+              'first-2',
+              'second-0',
+              'second-1',
+            ]) {
+              if (find
+                  .ancestor(
+                    of: find.byWidget(focused.widget),
+                    matching: find.byKey(Key(key)),
+                  )
+                  .evaluate()
+                  .isNotEmpty) {
+                visited.add(key);
+              }
+            }
+          }
+
+          expect(visited, [
+            'first-0',
+            'first-1',
+            'first-2',
+            'second-0',
+            'second-1',
+          ]);
+        },
+      );
+    }
   });
 }

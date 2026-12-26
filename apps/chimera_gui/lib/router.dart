@@ -48,6 +48,7 @@ import 'person_page.dart';
 import 'project_template_page.dart';
 import 'qr_decode_page.dart';
 import 'qr_encode_page.dart';
+import 'result_panel.dart';
 import 'sql_format_page.dart';
 import 'text_analyze_page.dart';
 import 'text_compare_page.dart';
@@ -632,15 +633,17 @@ GoRouter buildRouter({
                   ],
                 ),
                 const SizedBox(height: BifrostSpace.s40),
-                _ThemePreferencePanel(
-                  controller: themeController,
-                  catalog: catalog,
-                  localeTag: localeTag(),
-                ),
-                const SizedBox(height: BifrostSpace.s12),
-                _LanguagePreferencePanel(
-                  controller: languageController,
-                  catalog: catalog,
+                HomePanels(
+                  panelMaxWidth: _preferencePanelMax,
+                  first: _ThemePreferencePanel(
+                    controller: themeController,
+                    catalog: catalog,
+                    localeTag: localeTag(),
+                  ),
+                  second: _LanguagePreferencePanel(
+                    controller: languageController,
+                    catalog: catalog,
+                  ),
                 ),
               ],
             ),
@@ -888,6 +891,9 @@ GoRouter buildRouter({
 /// The path of the update check, on home only where update checks are on
 /// (native builds).
 const _updatePath = '/update/check';
+
+/// The widest a preference panel gets.
+const double _preferencePanelMax = 520;
 
 /// A tool on home: its button's Key, the path it opens and the catalog
 /// entry of its label.
@@ -1218,62 +1224,59 @@ final class _ThemePreferencePanel extends StatelessWidget {
           container: true,
           explicitChildNodes: true,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        _message('title'),
-                        style: Theme.of(context).textTheme.titleLarge,
+            constraints: const BoxConstraints(maxWidth: _preferencePanelMax),
+            child: ResultPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      _message('title'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(height: BifrostSpace.s8),
+                  Text(_message('description')),
+                  const SizedBox(height: BifrostSpace.s16),
+                  Text(
+                    _message('label'),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: BifrostSpace.s8),
+                  SegmentedButton<ThemeMode>(
+                    key: const Key('theme-selector'),
+                    direction: Axis.vertical,
+                    showSelectedIcon: true,
+                    segments: [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text(_message('system')),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(_message('description')),
-                    const SizedBox(height: 16),
-                    Text(
-                      _message('label'),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<ThemeMode>(
-                      key: const Key('theme-selector'),
-                      direction: Axis.vertical,
-                      showSelectedIcon: true,
-                      segments: [
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          label: Text(_message('system')),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          label: Text(_message('light')),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          label: Text(_message('dark')),
-                        ),
-                      ],
-                      selected: {controller.mode},
-                      onSelectionChanged: (selection) {
-                        unawaited(controller.select(selection.single));
-                      },
-                    ),
-                    if (status != null) ...[
-                      const SizedBox(height: 12),
-                      Semantics(
-                        key: const Key('theme-status'),
-                        liveRegion: true,
-                        container: true,
-                        child: Text(status),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text(_message('light')),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text(_message('dark')),
                       ),
                     ],
+                    selected: {controller.mode},
+                    onSelectionChanged: (selection) {
+                      unawaited(controller.select(selection.single));
+                    },
+                  ),
+                  if (status != null) ...[
+                    const SizedBox(height: BifrostSpace.s12),
+                    Semantics(
+                      key: const Key('theme-status'),
+                      liveRegion: true,
+                      container: true,
+                      child: Text(status),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),
@@ -1316,55 +1319,52 @@ final class _LanguagePreferencePanel extends StatelessWidget {
           container: true,
           explicitChildNodes: true,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        _message('title'),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+            constraints: const BoxConstraints(maxWidth: _preferencePanelMax),
+            child: ResultPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      _message('title'),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 8),
-                    Text(_message('description')),
-                    const SizedBox(height: 16),
-                    Text(
-                      _message('label'),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<String>(
-                      key: const Key('language-selector'),
-                      direction: Axis.vertical,
-                      showSelectedIcon: true,
-                      segments: [
-                        ButtonSegment(value: 'en', label: Text(_message('en'))),
-                        ButtonSegment(
-                          value: 'pt-BR',
-                          label: Text(_message('pt-BR')),
-                        ),
-                      ],
-                      selected: {controller.localeTag},
-                      onSelectionChanged: (selection) {
-                        unawaited(controller.select(selection.single));
-                      },
-                    ),
-                    if (status != null) ...[
-                      const SizedBox(height: 12),
-                      Semantics(
-                        key: const Key('language-status'),
-                        liveRegion: true,
-                        container: true,
-                        child: Text(status),
+                  ),
+                  const SizedBox(height: BifrostSpace.s8),
+                  Text(_message('description')),
+                  const SizedBox(height: BifrostSpace.s16),
+                  Text(
+                    _message('label'),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: BifrostSpace.s8),
+                  SegmentedButton<String>(
+                    key: const Key('language-selector'),
+                    direction: Axis.vertical,
+                    showSelectedIcon: true,
+                    segments: [
+                      ButtonSegment(value: 'en', label: Text(_message('en'))),
+                      ButtonSegment(
+                        value: 'pt-BR',
+                        label: Text(_message('pt-BR')),
                       ),
                     ],
+                    selected: {controller.localeTag},
+                    onSelectionChanged: (selection) {
+                      unawaited(controller.select(selection.single));
+                    },
+                  ),
+                  if (status != null) ...[
+                    const SizedBox(height: BifrostSpace.s12),
+                    Semantics(
+                      key: const Key('language-status'),
+                      liveRegion: true,
+                      container: true,
+                      child: Text(status),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

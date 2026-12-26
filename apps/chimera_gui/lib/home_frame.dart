@@ -107,3 +107,77 @@ class HomeGrid extends StatelessWidget {
     );
   }
 }
+
+/// Home's two preference panels: side by side and equally wide from a
+/// window [sideBySideFrom] wide, [first] at the start; one above the other
+/// below it, [first] on top. Each is at most [panelMaxWidth] wide.
+///
+/// Each panel is its own focus traversal group, so that Tab visits all of
+/// [first]'s controls before [second]'s in both layouts (side by side,
+/// reading order alone would alternate between their rows).
+class HomePanels extends StatelessWidget {
+  const HomePanels({
+    required this.first,
+    required this.second,
+    required this.panelMaxWidth,
+    super.key,
+  });
+
+  /// The narrowest window in which the panels stand side by side.
+  static const double sideBySideFrom = 768;
+
+  /// The space between the two panels.
+  static const double gap = BifrostSpace.s16;
+
+  /// The panel at the start, or on top.
+  final Widget first;
+
+  /// The other panel.
+  final Widget second;
+
+  /// The widest a panel gets.
+  final double panelMaxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = FocusTraversalGroup(child: first);
+    final b = FocusTraversalGroup(child: second);
+
+    // Aligned, so that a parent that stretches its children does not
+    // stretch the panels past their cap.
+    if (MediaQuery.sizeOf(context).width >= sideBySideFrom) {
+      return Align(
+        alignment: AlignmentDirectional.topStart,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 2 * panelMaxWidth + gap),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: gap),
+              Expanded(child: b),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: panelMaxWidth),
+            child: a,
+          ),
+          const SizedBox(height: gap),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: panelMaxWidth),
+            child: b,
+          ),
+        ],
+      ),
+    );
+  }
+}

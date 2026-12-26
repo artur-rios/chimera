@@ -68,6 +68,7 @@ final class Screen {
     this.disabled = const <String>[],
     this.reveal,
     this.revealAlignment = 0,
+    this.revealEnd = false,
     this.keepScroll = false,
     this.settles = true,
     this.small = false,
@@ -110,6 +111,12 @@ final class Screen {
 
   /// Where [reveal] is put in its viewport: 0 at the top, 1 at the bottom.
   final double revealAlignment;
+
+  /// Whether the page is scrolled to its end before the shot, for a state at
+  /// the foot of a page whose lowest key depends on the width (home's two
+  /// panels: side by side, the appearance selector is the lower one;
+  /// stacked, the language selector).
+  final bool revealEnd;
 
   /// Whether the page is drawn where the steps left it, for a state with an
   /// overlay positioned against it (an open menu).
@@ -271,6 +278,14 @@ String _text(String localeTag, String key) {
 
 /// Brings [screen.reveal] into view, aligned as the screen asks.
 Future<void> revealIn(WidgetTester tester, Screen screen) async {
+  if (screen.revealEnd) {
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await _rest(tester, screen);
+    return;
+  }
   final key = screen.reveal;
   if (key == null) return;
   final target = _key(key);
@@ -712,8 +727,7 @@ final List<Screen> screens = <Screen>[
   const Screen(
     'home-preferences',
     shows: <String>['theme-selector', 'language-selector'],
-    reveal: 'language-selector',
-    revealAlignment: 1,
+    revealEnd: true,
   ),
   const Screen(
     'home-theme-saved',

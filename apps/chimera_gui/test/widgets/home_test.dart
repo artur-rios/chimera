@@ -462,6 +462,44 @@ void main() {
       },
     );
   }
+
+  for (final (width, sideBySide) in [
+    (360.0, false),
+    (767.0, false),
+    (768.0, true),
+    (1440.0, true),
+  ]) {
+    testWidgets(
+      'GivenAWindow${width.toInt()}Wide_WhenHomeIsDrawn_ThenThePreferencePanelsFollowTheGrid${sideBySide ? 'SideBySide' : 'Stacked'}',
+      (tester) async {
+        await pumpHome(tester, size: Size(width, 900));
+        final last = tester.getRect(button(keys.last));
+        Rect panelOf(String key) => tester.getRect(
+          find
+              .ancestor(
+                of: find.byKey(Key(key), skipOffstage: false),
+                matching: find.byType(FocusTraversalGroup),
+              )
+              .first,
+        );
+        final theme = panelOf('theme-selector');
+        final language = panelOf('language-selector');
+        final inset = bifrostPageInset(bifrostWindowClassFor(width));
+
+        expect(theme.top - last.bottom, greaterThanOrEqualTo(BifrostSpace.s40));
+        expect(theme.left, inset);
+        expect(theme.width, lessThanOrEqualTo(520));
+        expect(language.width, theme.width);
+        if (sideBySide) {
+          expect(language.top, theme.top);
+          expect(language.left - theme.right, HomePanels.gap);
+        } else {
+          expect(language.left, theme.left);
+          expect(language.top - theme.bottom, HomePanels.gap);
+        }
+      },
+    );
+  }
 }
 
 /// The contrast ratio of two opaque colours (WCAG 2.2).
