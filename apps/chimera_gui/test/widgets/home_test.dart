@@ -247,24 +247,63 @@ void main() {
     },
   );
 
-  testWidgets(
-    'GivenALabelThatWraps_WhenItsButtonIsDrawn_ThenTheLabelKeepsRoomAboveAndBelow',
-    (tester) async {
-      await pumpHome(tester);
-      final first = button('open-dotnet-test');
-      final label = tester.getRect(
-        find.descendant(
-          of: first,
-          matching: find.text(catalog.lookup('en', 'dotnet.testTitle')),
-        ),
-      );
-      final box = tester.getRect(first);
+  for (final locale in ['en', 'pt-BR']) {
+    testWidgets(
+      'GivenNarrowWindowDoubleText${locale}_WhenALabelWrapsInAHomeButton_ThenItKeepsRoomFromTheEdgesAndTheCornersAreNotAnOval',
+      (tester) async {
+        await pumpHome(
+          tester,
+          size: const Size(320, 568),
+          locale: locale,
+          textScale: 2,
+        );
+        final first = button('open-dotnet-test');
+        final label = tester.getRect(
+          find.descendant(
+            of: first,
+            matching: find.text(catalog.lookup(locale, 'dotnet.testTitle')),
+          ),
+        );
+        final material = find
+            .descendant(of: first, matching: find.byType(Material))
+            .first;
+        final box = tester.getRect(material);
+        final theme = Theme.of(tester.element(first));
+        // The one-line radius: half the height of a one-line control, as
+        // the theme sizes it.
+        final radius =
+            theme.elevatedButtonTheme.style!.minimumSize!
+                .resolve(<WidgetState>{})!
+                .height /
+            2;
+        final outline = tester
+            .widget<Material>(material)
+            .shape!
+            .getOuterPath(Offset.zero & box.size);
 
-      expect(label.height, greaterThan(30), reason: 'the label does not wrap');
-      expect(label.top - box.top, greaterThanOrEqualTo(BifrostSpace.s8));
-      expect(box.bottom - label.bottom, greaterThanOrEqualTo(BifrostSpace.s8));
-    },
-  );
+        expect(
+          label.height,
+          greaterThan(2 * radius),
+          reason: 'the label does not wrap onto several lines',
+        );
+        expect(label.top - box.top, greaterThanOrEqualTo(BifrostSpace.s8));
+        expect(
+          box.bottom - label.bottom,
+          greaterThanOrEqualTo(BifrostSpace.s8),
+        );
+        // Straight edges from one radius in from each corner: an oval
+        // (a radius of half the button's height) would leave these out.
+        expect(outline.contains(Offset(radius, 1)), isTrue);
+        expect(outline.contains(Offset(1, radius + 1)), isTrue);
+        expect(
+          outline.contains(Offset(box.width - radius, box.height - 1)),
+          isTrue,
+        );
+        // Still rounded: the very corner is outside.
+        expect(outline.contains(const Offset(1, 1)), isFalse);
+      },
+    );
+  }
 
   for (final (width, columns) in [
     (360.0, 1),

@@ -1161,24 +1161,19 @@ final class _HomeToolButton extends StatelessWidget {
   Widget build(BuildContext context) => ElevatedButton(
     key: tool.key,
     onPressed: () => context.go(tool.path),
-    // Room above and below a label that wraps (the theme's pill pads its
-    // sides only); one line stays within the button's 48 px.
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s8),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label)),
-          const SizedBox(width: BifrostSpace.s8),
-          ExcludeSemantics(
-            child: Icon(
-              Icons.chevron_right,
-              color: BifrostColors.of(context).muted,
-              size: BifrostTypeScale.button.height,
-              applyTextScaling: true,
-            ),
+    child: Row(
+      children: <Widget>[
+        Expanded(child: Text(label)),
+        const SizedBox(width: BifrostSpace.s8),
+        ExcludeSemantics(
+          child: Icon(
+            Icons.chevron_right,
+            color: BifrostColors.of(context).muted,
+            size: BifrostTypeScale.button.height,
+            applyTextScaling: true,
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
