@@ -1,0 +1,223 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Chimera's own pieces, drawn once (plan
+/// `docs/superpowers/plans/2026-12-26-bifrost-redesign.md`, Decision 5):
+/// the page frame (`ToolPage`), the result panel (`ResultPanel`), the
+/// failure and warning lines and the mono (`look.dart`), and the inputs the
+/// theme draws. A page file builds none of them by hand: no explicit input
+/// outline, no bordered or decorated box, no text style or weight of its
+/// own, no `Scaffold` or `AppBar` of its own.
+///
+/// `test/look_guard_test.dart` guards Bifrost's one rule (no colour, button
+/// style or theme of the app's own); this guard names what the pages
+/// themselves repeat, which that rule's patterns do not.
+void main() {
+  /// The page files that still build a piece by hand, each with the task
+  /// of the plan that moves it onto the shared pieces. The list shrinks to
+  /// nothing as the pages move.
+  const allowed = <String, String>{
+    // Task 4: the two pages that prove the pieces.
+    'lib/url_encode_page.dart': 'Task 4',
+    'lib/uuid_page.dart': 'Task 4',
+    // Task 5: home.
+    'lib/router.dart': 'Task 5: home builds its own Scaffold',
+    // Task 6: the encoders and decoders.
+    'lib/alphabet_decode_page.dart': 'Task 6',
+    'lib/alphabet_encode_page.dart': 'Task 6',
+    'lib/base64_decode_page.dart': 'Task 6',
+    'lib/base64_encode_page.dart': 'Task 6',
+    'lib/certificate_convert_page.dart': 'Task 6',
+    'lib/certificate_inspect_page.dart': 'Task 6',
+    'lib/checksum_generate_page.dart': 'Task 6',
+    'lib/cipher_decode_page.dart': 'Task 6',
+    'lib/cipher_encode_page.dart': 'Task 6',
+    'lib/gzip_compress_page.dart': 'Task 6',
+    'lib/gzip_decompress_page.dart': 'Task 6',
+    'lib/hash_generate_page.dart': 'Task 6',
+    'lib/html_decode_page.dart': 'Task 6',
+    'lib/html_encode_page.dart': 'Task 6',
+    'lib/jwt_create_page.dart': 'Task 6',
+    'lib/jwt_inspect_page.dart': 'Task 6',
+    'lib/qr_decode_page.dart': 'Task 6',
+    'lib/qr_encode_page.dart': 'Task 6',
+    'lib/url_decode_page.dart': 'Task 6',
+    // Task 7: data, text and the compare pages.
+    'lib/cron_page.dart': 'Task 7',
+    'lib/date_page.dart': 'Task 7',
+    'lib/json_csv_page.dart': 'Task 7',
+    'lib/json_format_page.dart': 'Task 7',
+    'lib/json_table_page.dart': 'Task 7',
+    'lib/json_yaml_page.dart': 'Task 7',
+    'lib/list_compare_page.dart': 'Task 7',
+    'lib/number_base_page.dart': 'Task 7',
+    'lib/sql_format_page.dart': 'Task 7',
+    'lib/text_analyze_page.dart': 'Task 7',
+    'lib/text_compare_page.dart': 'Task 7',
+    'lib/text_escape_page.dart': 'Task 7',
+    'lib/text_transform_page.dart': 'Task 7',
+    'lib/text_unescape_page.dart': 'Task 7',
+    'lib/xml_format_page.dart': 'Task 7',
+    // Task 8: the generators, the native forms and the update page.
+    'lib/card_page.dart': 'Task 8',
+    'lib/dotnet_build_page.dart': 'Task 8',
+    'lib/dotnet_bump_page.dart': 'Task 8',
+    'lib/dotnet_clean_page.dart': 'Task 8',
+    'lib/dotnet_library_page.dart': 'Task 8',
+    'lib/dotnet_project_page.dart': 'Task 8',
+    'lib/dotnet_tag_page.dart': 'Task 8',
+    'lib/dotnet_test_page.dart': 'Task 8',
+    'lib/identity_document_page.dart': 'Task 8',
+    'lib/lorem_page.dart': 'Task 8',
+    'lib/minimal_library_page.dart': 'Task 8',
+    'lib/password_page.dart': 'Task 8',
+    'lib/person_page.dart': 'Task 8',
+    'lib/project_template_page.dart': 'Task 8',
+    'lib/type_periodic_page.dart': 'Task 8',
+    'lib/update_page.dart': 'Task 8',
+  };
+
+  /// Files whose names end in `_page.dart` but that are not pages: the
+  /// shared frame, where the `Scaffold` and the `AppBar` legitimately live.
+  const shared = <String, String>{
+    'lib/tool_page.dart': "the page frame every tool's page is drawn in",
+  };
+
+  /// What no page file may write, and why.
+  final forbidden = <String, RegExp>{
+    // The theme's input decoration draws the outline, its radius and its
+    // colours; an explicit one keeps Material's.
+    'an input outline of its own': RegExp(r'\bOutlineInputBorder\s*\('),
+    // A result's border and radius are ResultPanel's.
+    'a border of its own': RegExp(r'\bBorder\s*\.\s*all\s*\('),
+    'a radius of its own': RegExp(r'\bBorderRadius\s*\.\s*circular\s*\('),
+    'a decorated box of its own': RegExp(r'\bBoxDecoration\s*\('),
+    // Words take their style from the theme, a failure or warning line, or
+    // monoOf; not `DefaultTextStyle(` or a theme's `textTheme` slot.
+    'a text style of its own': RegExp(r'\bTextStyle\s*\('),
+    'a font weight of its own': RegExp(r'\bFontWeight\s*\.'),
+    // The bar and the scroll view are ToolPage's.
+    'a Scaffold of its own': RegExp(r'\bScaffold\s*\('),
+    'an AppBar of its own': RegExp(r'\bAppBar\s*\('),
+  };
+
+  /// The page files (`lib/*_page.dart`, the shared frame aside, and
+  /// `lib/router.dart`), by their path from the package's root with `/` on
+  /// every platform, each with its comment lines taken out.
+  Map<String, String> pages() => {
+    for (final entity in Directory('lib').listSync())
+      if (entity is File)
+        if (entity.path.replaceAll(r'\', '/') case final path
+            when (path.endsWith('_page.dart') && !shared.containsKey(path)) ||
+                path == 'lib/router.dart')
+          path: entity
+              .readAsLinesSync()
+              .where((line) => !line.trimLeft().startsWith('//'))
+              .join('\n'),
+  };
+
+  List<String> matches(String source) => [
+    for (final MapEntry(key: what, value: pattern) in forbidden.entries)
+      if (pattern.hasMatch(source)) what,
+  ];
+
+  test('GivenEachHandMadePiece_WhenItIsWritten_ThenAPatternCatchesIt', () {
+    const samples = <String, String>{
+      'an input outline of its own': 'border: const OutlineInputBorder(),',
+      'a border of its own': 'border: Border.all(color: outline),',
+      'a radius of its own': 'borderRadius: BorderRadius.circular(8),',
+      'a decorated box of its own': 'decoration: BoxDecoration(color: c),',
+      'a text style of its own': 'style: TextStyle(color: error),',
+      'a font weight of its own': 'fontWeight: FontWeight.bold,',
+      'a Scaffold of its own': 'Widget build(BuildContext c) => Scaffold(',
+      'an AppBar of its own': 'appBar: AppBar(title: Text(title)),',
+    };
+
+    expect(
+      {
+        for (final MapEntry(key: what, value: sample) in samples.entries)
+          if (!matches(sample).contains(what)) what: sample,
+      },
+      isEmpty,
+      reason: 'no pattern catches these',
+    );
+    expect(samples.keys.toSet(), forbidden.keys.toSet());
+  });
+
+  test('GivenTheSharedPiecesInUse_WhenWritten_ThenNoPatternMatches', () {
+    const samples = <String>[
+      'ToolPage(title: _label(\'pageTitle\'), child: column)',
+      'ResultPanel(child: result)',
+      'FailureLine(child: Semantics(liveRegion: true, child: Text(e)))',
+      'SelectableText(output, style: monoOf(context))',
+      'DefaultTextStyle.merge(style: style, child: child)',
+      'style: Theme.of(context).textTheme.titleMedium,',
+      'ScaffoldMessenger.of(context).showSnackBar(bar)',
+      'SliverAppBar.large(title: title)',
+      'decoration: InputDecoration(labelText: label),',
+    ];
+
+    expect(
+      {
+        for (final sample in samples)
+          if (matches(sample).isNotEmpty) sample: matches(sample),
+      },
+      isEmpty,
+      reason: 'these are how a page is meant to be written',
+    );
+  });
+
+  test(
+    'GivenThePageFiles_WhenScanned_ThenNoneOutsideTheListBuildsAPieceByHand',
+    () {
+      final all = pages();
+      final offenders = [
+        for (final MapEntry(key: path, value: source) in all.entries)
+          if (!allowed.containsKey(path))
+            for (final what in matches(source)) '$path: $what',
+      ];
+
+      expect(all, contains('lib/url_encode_page.dart'));
+      expect(all, isNot(contains('lib/tool_page.dart')));
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'A page is drawn from the shared pieces (tool_page.dart, '
+            'result_panel.dart, look.dart) and the theme. Use them, or name '
+            'the exception here with its reason:\n${offenders.join('\n')}',
+      );
+    },
+  );
+
+  test(
+    'GivenTheNamedFiles_WhenScanned_ThenEachStillExistsAndBuildsAPieceByHand',
+    () {
+      // The complement: a named file that no longer needs its place on the
+      // list (or no longer exists) is an allowance the next change could use
+      // unnoticed. Take it out.
+      final all = pages();
+
+      expect(
+        [
+          for (final path in allowed.keys)
+            if (!all.containsKey(path))
+              '$path: no such page file'
+            else if (matches(all[path]!).isEmpty)
+              '$path: builds nothing by hand',
+        ],
+        isEmpty,
+        reason: 'remove these from the list',
+      );
+      expect(
+        [
+          for (final path in shared.keys)
+            if (!File(path).existsSync()) path,
+        ],
+        isEmpty,
+        reason: 'the shared files named here no longer exist',
+      );
+    },
+  );
+}
