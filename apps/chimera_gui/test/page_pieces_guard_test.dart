@@ -86,10 +86,16 @@ void main() {
     // The theme's input decoration draws the outline, its radius and its
     // colours; an explicit one keeps Material's.
     'an input outline of its own': RegExp(r'\bOutlineInputBorder\s*\('),
-    // A result's border and radius are ResultPanel's.
-    'a border of its own': RegExp(r'\bBorder\s*\.\s*all\s*\('),
+    // A result's border, radius and decoration are ResultPanel's: every
+    // Border constructor (`Border(`, `Border.all(`, `Border.symmetric(`…;
+    // not `BorderSide` or `BorderRadius`), every way to a rounded corner and
+    // both kinds of decoration.
+    'a border of its own': RegExp(r'\bBorder\s*(?:\.\s*\w+\s*)?\('),
     'a radius of its own': RegExp(r'\bBorderRadius\s*\.\s*circular\s*\('),
+    'a corner radius of its own': RegExp(r'\bRadius\s*\.\s*circular\s*\('),
+    'a rounded shape of its own': RegExp(r'\bRoundedRectangleBorder\s*\('),
     'a decorated box of its own': RegExp(r'\bBoxDecoration\s*\('),
+    'a shape decoration of its own': RegExp(r'\bShapeDecoration\s*\('),
     // Words take their style from the theme, a failure or warning line, or
     // monoOf; not `DefaultTextStyle(` or a theme's `textTheme` slot.
     'a text style of its own': RegExp(r'\bTextStyle\s*\('),
@@ -120,26 +126,32 @@ void main() {
   ];
 
   test('GivenEachHandMadePiece_WhenItIsWritten_ThenAPatternCatchesIt', () {
-    const samples = <String, String>{
-      'an input outline of its own': 'border: const OutlineInputBorder(),',
-      'a border of its own': 'border: Border.all(color: outline),',
-      'a radius of its own': 'borderRadius: BorderRadius.circular(8),',
-      'a decorated box of its own': 'decoration: BoxDecoration(color: c),',
-      'a text style of its own': 'style: TextStyle(color: error),',
-      'a font weight of its own': 'fontWeight: FontWeight.bold,',
-      'a Scaffold of its own': 'Widget build(BuildContext c) => Scaffold(',
-      'an AppBar of its own': 'appBar: AppBar(title: Text(title)),',
-    };
+    const samples = <(String, String)>[
+      ('an input outline of its own', 'border: const OutlineInputBorder(),'),
+      ('a border of its own', 'border: Border.all(color: outline),'),
+      ('a border of its own', 'border: Border(top: BorderSide(color: c)),'),
+      ('a border of its own', 'border: Border.symmetric(vertical: side),'),
+      ('a border of its own', 'border: Border.fromBorderSide(side),'),
+      ('a radius of its own', 'borderRadius: BorderRadius.circular(8),'),
+      ('a corner radius of its own', 'BorderRadius.all(Radius.circular(8))'),
+      ('a rounded shape of its own', 'shape: RoundedRectangleBorder(),'),
+      ('a decorated box of its own', 'decoration: BoxDecoration(color: c),'),
+      ('a shape decoration of its own', 'ShapeDecoration(shape: s, color: c)'),
+      ('a text style of its own', 'style: TextStyle(color: error),'),
+      ('a font weight of its own', 'fontWeight: FontWeight.bold,'),
+      ('a Scaffold of its own', 'Widget build(BuildContext c) => Scaffold('),
+      ('an AppBar of its own', 'appBar: AppBar(title: Text(title)),'),
+    ];
 
     expect(
-      {
-        for (final MapEntry(key: what, value: sample) in samples.entries)
-          if (!matches(sample).contains(what)) what: sample,
-      },
+      [
+        for (final (what, sample) in samples)
+          if (!matches(sample).contains(what)) '$what: $sample',
+      ],
       isEmpty,
       reason: 'no pattern catches these',
     );
-    expect(samples.keys.toSet(), forbidden.keys.toSet());
+    expect({for (final (what, _) in samples) what}, forbidden.keys.toSet());
   });
 
   test('GivenTheSharedPiecesInUse_WhenWritten_ThenNoPatternMatches', () {
@@ -153,6 +165,8 @@ void main() {
       'ScaffoldMessenger.of(context).showSnackBar(bar)',
       'SliverAppBar.large(title: title)',
       'decoration: InputDecoration(labelText: label),',
+      'side: BorderSide(color: c),',
+      'BorderRadius.all(r)',
     ];
 
     expect(
