@@ -101,37 +101,18 @@ void main() {
     },
   );
 
-  testWidgets(
-    'GivenAMaximumHeight_WhenTheChildScrollsInside_ThenThePanelIsConstrainedAndAddsNoScrollView',
-    (tester) async {
-      await pump(
-        tester,
-        ChimeraTheme.light(),
-        ResultPanel(
-          maxHeight: 240,
-          child: const SingleChildScrollView(child: SizedBox(height: 1000)),
-        ),
-      );
+  testWidgets('GivenAShortChild_WhenItIsDrawn_ThenThePanelFitsIt', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      ChimeraTheme.light(),
+      const ResultPanel(child: SizedBox(height: 40)),
+    );
 
-      expect(tester.getSize(find.byType(ResultPanel)).height, 240);
-      expect(find.byType(Scrollable), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'GivenNoMaximumHeight_WhenAShortChildIsDrawn_ThenThePanelFitsIt',
-    (tester) async {
-      await pump(
-        tester,
-        ChimeraTheme.light(),
-        const ResultPanel(child: SizedBox(height: 40)),
-      );
-
-      expect(
-        tester.getSize(find.byType(ResultPanel)).height,
-        40 + 2 * (BifrostSpace.s16 + 1),
-      );
-    },
-  );
+    expect(
+      tester.getSize(find.byType(ResultPanel)).height,
+      40 + 2 * (BifrostSpace.s16 + 1),
+    );
+  });
 }

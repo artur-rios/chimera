@@ -114,7 +114,7 @@ void main() {
     ];
   }
 
-  const _shorthand =
+  const shorthandPiece =
       'a border, radius, shape, decoration or weight as a dot shorthand';
 
   test('GivenEachHandMadePiece_WhenItIsWritten_ThenAPatternCatchesIt', () {
@@ -131,12 +131,12 @@ void main() {
       ('a shape decoration of its own', 'ShapeDecoration(shape: s, color: c)'),
       ('a text style of its own', 'style: TextStyle(color: error),'),
       ('a font weight of its own', 'fontWeight: FontWeight.bold,'),
-      (_shorthand, 'borderRadius: .circular(8),'),
-      (_shorthand, 'border: .all(color: outline),'),
-      (_shorthand, 'fontWeight: .bold,'),
-      (_shorthand, 'decoration: const .new(color: c),'),
-      (_shorthand, 'shape: .new(),'),
-      (_shorthand, 'style: .new(color: error),'),
+      (shorthandPiece, 'borderRadius: .circular(8),'),
+      (shorthandPiece, 'border: .all(color: outline),'),
+      (shorthandPiece, 'fontWeight: .bold,'),
+      (shorthandPiece, 'decoration: const .new(color: c),'),
+      (shorthandPiece, 'shape: .new(),'),
+      (shorthandPiece, 'style: .new(color: error),'),
       ('a Scaffold of its own', 'Widget build(BuildContext c) => Scaffold('),
       ('an AppBar of its own', 'appBar: AppBar(title: Text(title)),'),
     ];

@@ -372,6 +372,15 @@ class _RenderEqualPair extends RenderBox
   double _childWidth(double width) =>
       ((width - _gap * (childCount - 1)) / childCount).clamp(0, width);
 
+  /// Asserts what laying out divides by: a bounded width, and children.
+  void _assertDivisible(BoxConstraints constraints) {
+    assert(
+      constraints.hasBoundedWidth,
+      'an equal pair needs a bounded width to divide',
+    );
+    assert(childCount > 0, 'an equal pair needs children to divide among');
+  }
+
   @override
   double computeMinIntrinsicWidth(double height) =>
       _children.fold(0.0, (sum, c) => sum + c.getMinIntrinsicWidth(height)) +
@@ -396,6 +405,7 @@ class _RenderEqualPair extends RenderBox
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
+    _assertDivisible(constraints);
     final width = _childWidth(constraints.maxWidth);
     final height = _children.fold(
       0.0,
@@ -409,6 +419,7 @@ class _RenderEqualPair extends RenderBox
 
   @override
   void performLayout() {
+    _assertDivisible(constraints);
     final children = _children;
     final width = _childWidth(constraints.maxWidth);
     var height = 0.0;

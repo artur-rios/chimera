@@ -321,7 +321,7 @@ GoRouter buildRouter({
       ),
       if (updateChecksEnabled && updateChecker != null)
         GoRoute(
-          path: '/update/check',
+          path: _updatePath,
           builder: (context, state) => UpdatePage(
             catalog: catalog,
             localeTag: localeTag(),
@@ -931,7 +931,7 @@ const _homeTools = <_HomeTool>[
   ),
   (
     key: Key('open-update-check'),
-    path: '/update/check',
+    path: _updatePath,
     label: 'update.openAction',
   ),
   (

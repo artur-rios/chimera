@@ -11,24 +11,19 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// It wraps the page's own result (or a panel's column): the `Semantics`
 /// region, its Keys and its scroll box stay the page's, and the panel adds
-/// no semantics node. With [maxHeight] the panel is at most that high; it
-/// does not scroll (a long result keeps its own scroll box inside it).
+/// no semantics node. The panel does not scroll (a long result keeps its own
+/// scroll box inside it). It paints an opaque fill, so a child that draws
+/// ink (a `ListTile`, an `InkWell`) needs its own `Material` inside.
 class ResultPanel extends StatelessWidget {
-  const ResultPanel({required this.child, this.maxHeight, super.key});
+  const ResultPanel({required this.child, super.key});
 
   /// The result.
   final Widget child;
-
-  /// The highest the panel gets, its edge included; unbounded when null.
-  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      constraints: maxHeight == null
-          ? null
-          : BoxConstraints(maxHeight: maxHeight!),
       padding: const EdgeInsets.all(BifrostSpace.s16),
       decoration: BoxDecoration(
         color: theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow,
