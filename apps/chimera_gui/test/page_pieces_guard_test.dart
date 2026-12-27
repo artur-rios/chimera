@@ -23,9 +23,7 @@ void main() {
     'lib/date_page.dart': 'Task 7',
     'lib/list_compare_page.dart': 'Task 7',
     'lib/number_base_page.dart': 'Task 7',
-    'lib/text_analyze_page.dart': 'Task 7',
     'lib/text_compare_page.dart': 'Task 7',
-    'lib/text_transform_page.dart': 'Task 7',
     // Task 8: the generators, the native forms and the update page.
     'lib/card_page.dart': 'Task 8',
     'lib/dotnet_build_page.dart': 'Task 8',

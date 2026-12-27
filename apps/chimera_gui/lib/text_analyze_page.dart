@@ -1,11 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef TextAnalyzeFilePicker = Future<String?> Function();
 typedef TextAnalyzeFileSaver = Future<bool> Function(
@@ -212,12 +217,7 @@ final class _TextAnalyzePageState extends State<TextAnalyzePage> {
   Widget _statistic(String name, String labelKey, int value, double width) =>
       SizedBox(
         width: width,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
+        child: ResultPanel(
           child: Text(
             '${_message(labelKey)}: $value',
             key: Key('text-analyze-$name'),
@@ -228,151 +228,137 @@ final class _TextAnalyzePageState extends State<TextAnalyzePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('textAnalyze.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('text-analyze-input'),
-                    controller: _inputController,
-                    autofocus: true,
-                    enabled: !_isRunning,
-                    minLines: 5,
-                    maxLines: 10,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    onChanged: (_) {
-                      if (!_isRunning) setState(_clearFeedback);
-                    },
-                    decoration: InputDecoration(
-                      labelText: _message('textAnalyze.inputLabel'),
-                      border: const OutlineInputBorder(),
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+    return ToolPage(
+      title: _message('textAnalyze.pageTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('text-analyze-input'),
+            controller: _inputController,
+            autofocus: true,
+            enabled: !_isRunning,
+            minLines: 5,
+            maxLines: 10,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            onChanged: (_) {
+              if (!_isRunning) setState(_clearFeedback);
+            },
+            decoration: InputDecoration(
+              labelText: _message('textAnalyze.inputLabel'),
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: <Widget>[
+              OutlinedButton.icon(
+                key: const Key('text-analyze-file'),
+                onPressed: _isRunning ? null : _loadFile,
+                icon: const Icon(Icons.file_open),
+                label: Text(_message('textAnalyze.fileAction')),
+              ),
+              OutlinedButton.icon(
+                key: const Key('text-analyze-paste'),
+                onPressed: _isRunning ? null : _paste,
+                icon: const Icon(Icons.content_paste),
+                label: Text(_message('textAnalyze.pasteAction')),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          ElevatedButton(
+            key: const Key('text-analyze-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('textAnalyze.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('text-analyze-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(liveRegion: true, child: Text(notice)),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final preview = _preview(output).trimRight();
+                final itemWidth = constraints.maxWidth >= 520
+                    ? (constraints.maxWidth - BifrostSpace.s12) / 2
+                    : constraints.maxWidth;
+                return Semantics(
+                  key: const Key('text-analyze-result-semantics'),
+                  container: true,
+                  liveRegion: true,
+                  excludeSemantics: true,
+                  role: SemanticsRole.region,
+                  label: _message('textAnalyze.pageTitle'),
+                  value: preview,
+                  child: Wrap(
+                    spacing: BifrostSpace.s12,
+                    runSpacing: BifrostSpace.s12,
                     children: <Widget>[
-                      OutlinedButton.icon(
-                        key: const Key('text-analyze-file'),
-                        onPressed: _isRunning ? null : _loadFile,
-                        icon: const Icon(Icons.file_open),
-                        label: Text(_message('textAnalyze.fileAction')),
+                      _statistic(
+                        'characters',
+                        'textAnalyze.characterCountLabel',
+                        output.characterCount,
+                        itemWidth,
                       ),
-                      OutlinedButton.icon(
-                        key: const Key('text-analyze-paste'),
-                        onPressed: _isRunning ? null : _paste,
-                        icon: const Icon(Icons.content_paste),
-                        label: Text(_message('textAnalyze.pasteAction')),
+                      _statistic(
+                        'words',
+                        'textAnalyze.wordCountLabel',
+                        output.wordCount,
+                        itemWidth,
+                      ),
+                      _statistic(
+                        'lines',
+                        'textAnalyze.lineCountLabel',
+                        output.lineCount,
+                        itemWidth,
+                      ),
+                      _statistic(
+                        'bytes',
+                        'textAnalyze.byteCountLabel',
+                        output.byteCount,
+                        itemWidth,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    key: const Key('text-analyze-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('textAnalyze.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('text-analyze-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Semantics(liveRegion: true, child: Text(notice)),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final preview = _preview(output).trimRight();
-                        final itemWidth = constraints.maxWidth >= 520
-                            ? (constraints.maxWidth - 12) / 2
-                            : constraints.maxWidth;
-                        return Semantics(
-                          key: const Key('text-analyze-result-semantics'),
-                          container: true,
-                          liveRegion: true,
-                          excludeSemantics: true,
-                          role: SemanticsRole.region,
-                          label: _message('textAnalyze.pageTitle'),
-                          value: preview,
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            children: <Widget>[
-                              _statistic(
-                                'characters',
-                                'textAnalyze.characterCountLabel',
-                                output.characterCount,
-                                itemWidth,
-                              ),
-                              _statistic(
-                                'words',
-                                'textAnalyze.wordCountLabel',
-                                output.wordCount,
-                                itemWidth,
-                              ),
-                              _statistic(
-                                'lines',
-                                'textAnalyze.lineCountLabel',
-                                output.lineCount,
-                                itemWidth,
-                              ),
-                              _statistic(
-                                'bytes',
-                                'textAnalyze.byteCountLabel',
-                                output.byteCount,
-                                itemWidth,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        OutlinedButton.icon(
-                          key: const Key('text-analyze-copy'),
-                          onPressed: _isRunning ? null : _copy,
-                          icon: const Icon(Icons.copy),
-                          label: Text(_message('textAnalyze.copyAction')),
-                        ),
-                        OutlinedButton.icon(
-                          key: const Key('text-analyze-save'),
-                          onPressed: _isRunning ? null : _save,
-                          icon: const Icon(Icons.save_alt),
-                          label: Text(_message('textAnalyze.saveAction')),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
+                );
+              },
             ),
-          ),
-        ),
+            const SizedBox(height: BifrostSpace.s8),
+            Wrap(
+              spacing: BifrostSpace.s8,
+              runSpacing: BifrostSpace.s8,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  key: const Key('text-analyze-copy'),
+                  onPressed: _isRunning ? null : _copy,
+                  icon: const Icon(Icons.copy),
+                  label: Text(_message('textAnalyze.copyAction')),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('text-analyze-save'),
+                  onPressed: _isRunning ? null : _save,
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(_message('textAnalyze.saveAction')),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
