@@ -364,6 +364,33 @@ final class _QrEncodePageState extends State<QrEncodePage> {
     ),
   );
 
+  /// The four option [fields], in their order: two by two from a medium
+  /// window up, one under another in a compact one, where two side by side
+  /// cut their labels. [BifrostSpace.s12] apart either way; the focus order
+  /// is the fields' own.
+  List<Widget> _options(BuildContext context, List<Widget> fields) {
+    if (context.bifrostWindowClass == BifrostWindowClass.compact) {
+      return <Widget>[
+        for (final (index, field) in fields.indexed) ...<Widget>[
+          if (index > 0) const SizedBox(height: BifrostSpace.s12),
+          field,
+        ],
+      ];
+    }
+    return <Widget>[
+      for (var index = 0; index < fields.length; index += 2) ...<Widget>[
+        if (index > 0) const SizedBox(height: BifrostSpace.s12),
+        Row(
+          children: <Widget>[
+            Expanded(child: fields[index]),
+            const SizedBox(width: BifrostSpace.s12),
+            Expanded(child: fields[index + 1]),
+          ],
+        ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -447,73 +474,54 @@ final class _QrEncodePageState extends State<QrEncodePage> {
             ),
           ),
           const SizedBox(height: BifrostSpace.s12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _ordered(
-                  5,
-                  TextField(
-                    key: const Key('qr-encode-size'),
-                    controller: _size,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    onChanged: _changed,
-                    decoration: InputDecoration(labelText: _label('sizeLabel')),
-                  ),
+          ..._options(context, <Widget>[
+            _ordered(
+              5,
+              TextField(
+                key: const Key('qr-encode-size'),
+                controller: _size,
+                enabled: !_busy,
+                keyboardType: TextInputType.number,
+                onChanged: _changed,
+                decoration: InputDecoration(labelText: _label('sizeLabel')),
+              ),
+            ),
+            _ordered(
+              6,
+              TextField(
+                key: const Key('qr-encode-margin'),
+                controller: _margin,
+                enabled: !_busy,
+                keyboardType: TextInputType.number,
+                onChanged: _changed,
+                decoration: InputDecoration(labelText: _label('marginLabel')),
+              ),
+            ),
+            _ordered(
+              7,
+              TextField(
+                key: const Key('qr-encode-foreground'),
+                controller: _foreground,
+                enabled: !_busy,
+                onChanged: _changed,
+                decoration: InputDecoration(
+                  labelText: _label('foregroundLabel'),
                 ),
               ),
-              const SizedBox(width: BifrostSpace.s12),
-              Expanded(
-                child: _ordered(
-                  6,
-                  TextField(
-                    key: const Key('qr-encode-margin'),
-                    controller: _margin,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    onChanged: _changed,
-                    decoration: InputDecoration(
-                      labelText: _label('marginLabel'),
-                    ),
-                  ),
+            ),
+            _ordered(
+              8,
+              TextField(
+                key: const Key('qr-encode-background'),
+                controller: _background,
+                enabled: !_busy,
+                onChanged: _changed,
+                decoration: InputDecoration(
+                  labelText: _label('backgroundLabel'),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: BifrostSpace.s12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _ordered(
-                  7,
-                  TextField(
-                    key: const Key('qr-encode-foreground'),
-                    controller: _foreground,
-                    enabled: !_busy,
-                    onChanged: _changed,
-                    decoration: InputDecoration(
-                      labelText: _label('foregroundLabel'),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: BifrostSpace.s12),
-              Expanded(
-                child: _ordered(
-                  8,
-                  TextField(
-                    key: const Key('qr-encode-background'),
-                    controller: _background,
-                    enabled: !_busy,
-                    onChanged: _changed,
-                    decoration: InputDecoration(
-                      labelText: _label('backgroundLabel'),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ]),
           const SizedBox(height: BifrostSpace.s12),
           _ordered(
             8.5,
