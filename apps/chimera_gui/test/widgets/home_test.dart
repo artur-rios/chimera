@@ -776,22 +776,15 @@ void main() {
       final handle = tester.ensureSemantics();
       try {
         await pumpHome(tester, size: const Size(800, 2400));
-        final window = Offset.zero & const Size(800, 2400);
 
-        for (final key in [
-          for (final (key, _) in tools) key,
-          'theme-selector',
-          'language-selector',
-        ]) {
-          final target = find.byKey(Key(key));
-          expect(target, findsOneWidget, reason: key);
-          final rect = tester.getRect(target);
-          expect(
-            window.intersect(rect),
-            rect,
-            reason: '$key is whole in the window',
-          );
-        }
+        expectWholeInView(tester, {
+          for (final key in [
+            for (final (key, _) in tools) key,
+            'theme-selector',
+            'language-selector',
+          ])
+            key: find.byKey(Key(key)),
+        }, frame: find.byType(HomeFrame));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       } finally {

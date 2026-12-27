@@ -34,6 +34,7 @@ final class _Form {
     required this.inputs,
     required this.showResult,
     required this.result,
+    this.controls = const {},
     this.maxWidth = 720,
     this.unsupported,
     this.refusedAction = _Refused.disabled,
@@ -57,6 +58,10 @@ final class _Form {
 
   /// The result's words.
   final Finder result;
+
+  /// The page's other controls, by name: its switches, its mode selector,
+  /// the action that follows the result.
+  final Map<String, Finder> controls;
 
   /// The page's width cap.
   final double maxWidth;
@@ -149,6 +154,7 @@ void main() {
       inputs: {'root': _key('dotnet-clean-root')},
       showResult: (tester) => tapInView(tester, _key('dotnet-clean-preview')),
       result: find.byType(SelectableText),
+      controls: {'delete': _key('dotnet-clean-delete')},
       maxWidth: 800,
       unsupported: 'dotnetClean.unsupported',
       refusedAction: _Refused.absent,
@@ -187,6 +193,7 @@ void main() {
       },
       showResult: (tester) => tapInView(tester, _key('dotnet-tag-create')),
       result: _refused(),
+      controls: {'push': _key('dotnet-tag-push')},
     ),
     'dotnet library': _Form(
       page: ({required supported}) => const DotnetLibraryPage(
@@ -210,6 +217,7 @@ void main() {
       },
       showResult: (tester) => tapInView(tester, _key('dotnet-library-create')),
       result: _refused(),
+      controls: {'mode': find.byType(SegmentedButton<bool>)},
     ),
     'dotnet minimal library': _Form(
       page: ({required supported}) => MinimalLibraryPage(
@@ -230,6 +238,7 @@ void main() {
       },
       showResult: (tester) => tapInView(tester, _key('dotnet-minimal-create')),
       result: _refused(),
+      controls: {'json mode': _key('dotnet-minimal-json-mode')},
       unsupported: 'dotnetMinimal.unsupported',
     ),
     'dotnet project': _Form(
@@ -247,6 +256,7 @@ void main() {
         await tapInView(tester, _key('dotnet-project-create'));
       },
       result: _refused(),
+      controls: {'nuget': _key('dotnet-project-nuget')},
     ),
     'project template': _Form(
       page: ({required supported}) => const ProjectTemplatePage(
@@ -270,6 +280,7 @@ void main() {
       inputs: {'interval': find.byType(TextField)},
       showResult: (tester) => tapInView(tester, _key('type-periodic-start')),
       result: find.textContaining('Linux and web'),
+      controls: {'stop': _key('type-periodic-stop')},
       maxWidth: 640,
       leading: true,
     ),
@@ -372,7 +383,12 @@ void main() {
             await pumpPage(tester, size: const Size(800, 1200));
             await form.showResult(tester);
 
-            expectWholeInView(tester, {...form.inputs, 'action': form.action});
+            expectWholeInView(tester, {
+              ...form.inputs,
+              ...form.controls,
+              'action': form.action,
+              'result': form.result,
+            });
             await expectLater(
               tester,
               meetsGuideline(androidTapTargetGuideline),

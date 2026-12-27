@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,13 @@ void main() {
     'an AppBar of its own': RegExp(r'\bAppBar\s*\('),
   };
 
+  /// [source] with its comment lines taken out, as every scan reads a
+  /// file: a comment that names a piece builds none.
+  String withoutComments(String source) => const LineSplitter()
+      .convert(source)
+      .where((line) => !line.trimLeft().startsWith('//'))
+      .join('\n');
+
   /// The page files (`lib/*_page.dart`, the shared frame aside, and
   /// `lib/router.dart`), by their path from the package's root with `/` on
   /// every platform, each with its comment lines taken out.
@@ -73,10 +81,7 @@ void main() {
         if (entity.path.replaceAll(r'\', '/') case final path
             when (path.endsWith('_page.dart') && !shared.containsKey(path)) ||
                 path == 'lib/router.dart')
-          path: entity
-              .readAsLinesSync()
-              .where((line) => !line.trimLeft().startsWith('//'))
-              .join('\n'),
+          path: withoutComments(entity.readAsStringSync()),
   };
 
   List<String> matches(String source) => [
@@ -222,6 +227,23 @@ void main() {
     expect(named.keys, ['lib/text_compare_page.dart']);
   });
 
+  test('GivenAFrameNamedOnlyInComments_WhenScanned_ThenItBuildsNoFrame', () {
+    // The frame's complement reads the frame as the page scan reads a
+    // page: a comment that names `Scaffold(` and `AppBar(` builds nothing.
+    const source =
+        '// Was a Scaffold(appBar: AppBar(title: t)).\n'
+        '/// Replaces a Scaffold( and an AppBar(.\n'
+        'Widget build(BuildContext c) => frame;';
+
+    expect(matches(withoutComments(source)), isEmpty);
+    expect(
+      matches(
+        withoutComments('$source\nfinal s = Scaffold(appBar: AppBar());'),
+      ),
+      ['a Scaffold of its own', 'an AppBar of its own'],
+    );
+  });
+
   test('GivenTheSharedFrame_WhenScanned_ThenItStillExistsAndBuildsWhatItIsExcludedFor', () {
     // The complement of the frame's exclusion: the files left out of the
     // scan as shared pieces must still exist and still build the pieces
@@ -233,10 +255,10 @@ void main() {
         for (final path in shared.keys)
           if (!File(path).existsSync())
             '$path: no such file'
-          else if (!matches(File(path).readAsStringSync())
-                  .contains('a Scaffold of its own') ||
-              !matches(File(path).readAsStringSync())
-                  .contains('an AppBar of its own'))
+          else if (matches(withoutComments(File(path).readAsStringSync()))
+              case final built
+              when !built.contains('a Scaffold of its own') ||
+                  !built.contains('an AppBar of its own'))
             '$path: builds no frame',
       ],
       isEmpty,

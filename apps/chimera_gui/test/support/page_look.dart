@@ -178,14 +178,20 @@ void expectTouchSize(WidgetTester tester, Finder button, {String? reason}) {
 /// Every target in [targets] lies whole inside the page's scroll view, under
 /// its bar and inside the window: the tap-target guideline then measures each
 /// one as drawn, neither skipping it nor measuring what an edge left of it.
-void expectWholeInView(WidgetTester tester, Map<String, Finder> targets) {
+///
+/// The page is the [ToolPage] unless [frame] finds another (home's frame).
+void expectWholeInView(
+  WidgetTester tester,
+  Map<String, Finder> targets, {
+  Finder? frame,
+}) {
   final window =
       Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
   final view = tester
       .getRect(
         find
             .descendant(
-              of: find.byType(ToolPage),
+              of: frame ?? find.byType(ToolPage),
               matching: find.byType(Scrollable),
             )
             .first,

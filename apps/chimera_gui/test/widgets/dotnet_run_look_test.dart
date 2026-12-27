@@ -29,6 +29,7 @@ final class _RunPage {
     required this.output,
     required this.status,
     required this.unsupported,
+    this.controls = const {},
     this.paths,
   });
 
@@ -50,6 +51,10 @@ final class _RunPage {
 
   /// The page's own inputs.
   final List<String> inputs;
+
+  /// The page's other controls, by name (the build's no-restore checkbox,
+  /// which has no Key).
+  final Map<String, Finder> controls;
 
   /// The console output.
   final String output;
@@ -102,6 +107,7 @@ void main() {
       output: 'dotnet-diagnostics',
       status: 'dotnet-status',
       unsupported: 'error.dotnet.unsupported',
+      controls: {'no-restore': find.byType(CheckboxListTile)},
     ),
     'test': _RunPage(
       page: ({required supported, succeeds = false, gate}) => DotnetTestPage(
@@ -361,7 +367,16 @@ void main() {
             await runIt(tester);
 
             expectWholeInView(tester, {
-              for (final key in [...run.inputs, run.action]) key: control(key),
+              for (final key in [
+                ...run.inputs,
+                run.action,
+                run.status,
+                run.output,
+                ?run.paths,
+              ])
+                key: control(key),
+              ...run.controls,
+              'result': find.byType(ResultPanel),
             });
             await expectLater(
               tester,
