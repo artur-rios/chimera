@@ -263,7 +263,7 @@ void main() {
                         widget.properties.liveRegion == true,
                   ),
                 ),
-                matching: find.byType(FailureLine),
+                matching: statusLines(StatusKind.failure),
               ),
               findsOneWidget,
               reason: 'the line wraps the live region, which keeps its text',
@@ -288,15 +288,7 @@ void main() {
                 .color;
 
             expect(status, findsOneWidget);
-            expect(
-              find.ancestor(
-                of: status,
-                matching: find.byWidgetPredicate(
-                  (widget) => widget is FailureLine || widget is WarningLine,
-                ),
-              ),
-              findsNothing,
-            );
+            expect(markedLinesAbove(status), findsNothing);
             expect(find.byIcon(Icons.error_outline), findsNothing);
             expect(
               drawn,
@@ -319,12 +311,7 @@ void main() {
           void expectPlain(String state) {
             expect(control(run.status), findsOneWidget, reason: state);
             expect(
-              find.ancestor(
-                of: control(run.status),
-                matching: find.byWidgetPredicate(
-                  (widget) => widget is FailureLine || widget is WarningLine,
-                ),
-              ),
+              markedLinesAbove(control(run.status)),
               findsNothing,
               reason: state,
             );
@@ -334,6 +321,76 @@ void main() {
           gate.complete();
           await tester.pumpAndSettle();
           expectPlain('succeeded');
+        },
+      );
+
+      testWidgets(
+        'GivenARunInProgressThenFailing_WhenItEnds_ThenItsStatusKeepsItsElementAndSemanticsNode',
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          final gate = Completer<void>();
+          await pumpPage(tester, gate: gate.future);
+          await tester.ensureVisible(control(run.action));
+          await tester.tap(control(run.action));
+          await tester.pump();
+          final status = control(run.status);
+          final live = find
+              .ancestor(
+                of: status,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Semantics &&
+                      widget.properties.liveRegion == true,
+                ),
+              )
+              .first;
+          final running = live.evaluate().single;
+          final node = tester.getSemantics(status).id;
+
+          gate.complete();
+          await tester.pumpAndSettle();
+
+          expectFailureLine(tester, status);
+          expect(live.evaluate().single, same(running), reason: 'element');
+          expect(tester.getSemantics(status).id, node, reason: 'node');
+          expect(
+            tester.getSemantics(status).label,
+            tester.widget<Text>(status).data,
+            reason: 'the live region reads the new status',
+          );
+          semantics.dispose();
+        },
+      );
+
+      testWidgets(
+        'GivenARunInProgress_WhenItsStatusIsPlain_ThenTheLineIsTheTextAloneAcrossTheColumn',
+        (tester) async {
+          final gate = Completer<void>();
+          await pumpPage(tester, succeeds: true, gate: gate.future);
+          await tester.ensureVisible(control(run.action));
+          await tester.tap(control(run.action));
+          await tester.pump();
+          final status = control(run.status);
+          final text = tester.getRect(status);
+          final action = tester.getRect(control(run.action));
+          final column = tester.getRect(
+            find.ancestor(of: status, matching: find.byType(Column)).first,
+          );
+
+          expect(text.left, action.left, reason: 'no glyph or gap before it');
+          expect(text.right, action.right, reason: 'as wide as the column');
+          expect(text.left, column.left);
+          expect(text.right, column.right);
+          expect(
+            find.descendant(
+              of: find.ancestor(of: status, matching: find.byType(Row)).first,
+              matching: find.byType(Icon),
+            ),
+            findsNothing,
+            reason: 'a plain line draws no glyph',
+          );
+          gate.complete();
+          await tester.pumpAndSettle();
         },
       );
 

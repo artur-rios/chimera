@@ -125,21 +125,38 @@ void expectHeadingGap(WidgetTester tester, Finder content) {
   );
 }
 
-/// [line] (the page's own `Text`) is drawn in a [FailureLine], with no
-/// style of its own.
+/// The [StatusLine]s drawing their child as [kind]: a [FailureLine] and a
+/// [WarningLine] build one, and so does a status whose kind can change.
+Finder statusLines(StatusKind kind) => find.byWidgetPredicate(
+  (widget) => widget is StatusLine && widget.kind == kind,
+);
+
+/// The lines above [line] that draw it as a failure or a warning: none
+/// when it is plain.
+Finder markedLinesAbove(Finder line) => find.ancestor(
+  of: line,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is StatusLine && widget.kind != StatusKind.plain,
+  ),
+);
+
+/// [line] (the page's own `Text`) is drawn as a failure (in a
+/// [FailureLine], or a [StatusLine] of that kind), with no style of its
+/// own.
 void expectFailureLine(WidgetTester tester, Finder line) {
   expect(
-    find.ancestor(of: line, matching: find.byType(FailureLine)),
+    find.ancestor(of: line, matching: statusLines(StatusKind.failure)),
     findsOneWidget,
   );
   expect(tester.widget<Text>(line).style, isNull);
 }
 
-/// [line] (the page's own `Text`) is drawn in a [WarningLine], with no
-/// style of its own.
+/// [line] (the page's own `Text`) is drawn as a warning (in a
+/// [WarningLine], or a [StatusLine] of that kind), with no style of its
+/// own.
 void expectWarningLine(WidgetTester tester, Finder line) {
   expect(
-    find.ancestor(of: line, matching: find.byType(WarningLine)),
+    find.ancestor(of: line, matching: statusLines(StatusKind.warning)),
     findsOneWidget,
   );
   expect(tester.widget<Text>(line).style, isNull);

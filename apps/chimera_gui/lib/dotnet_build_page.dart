@@ -30,10 +30,21 @@ class DotnetBuildPage extends StatefulWidget {
   State<DotnetBuildPage> createState() => _DotnetBuildPageState();
 }
 
+/// The status while a build runs.
+const _running = 'dotnet.running';
+
+/// The status of a build that succeeded.
+const _succeeded = 'dotnet.succeeded';
+
 /// The message keys of a build the user cancelled. The service reports a
 /// cancel as a failure, but the user asked for it: its status stays a plain
 /// line, not a failure's (ruling C39).
 const _cancelKeys = {'error.dotnet.cancelled'};
+
+/// The statuses drawn as a plain line: the run's progress, its success and
+/// a cancel, each named once above and set from that name. Any other
+/// status is a failure's message key, drawn as a failure.
+const _plainKeys = {_running, _succeeded, ..._cancelKeys};
 
 class _DotnetBuildPageState extends State<DotnetBuildPage> {
   final _source = TextEditingController(text: './src');
@@ -57,7 +68,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     setState(() {
       _cancellation = token;
       _diagnostics = '';
-      _status = 'dotnet.running';
+      _status = _running;
     });
     final result = await (widget.builder ?? createDotnetBuildService().build)(
       DotnetBuildRequest(
@@ -79,7 +90,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     setState(() {
       _cancellation = null;
       _status = result is ChimeraSuccess<DotnetBuildOutput>
-          ? 'dotnet.succeeded'
+          ? _succeeded
           : (result as ChimeraFailure<DotnetBuildOutput>).messageKey;
       if (result is ChimeraFailure<DotnetBuildOutput>) {
         final exitCode = result.details['exitCode'];
@@ -94,12 +105,6 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
       }
     });
   }
-
-  /// The run's status [line]: a failure's (any status but the run's
-  /// progress, its success and a cancel, each a failure's message key) in a
-  /// [FailureLine], the others as they are.
-  Widget _statusLine(Widget line, {required bool failed}) =>
-      failed ? FailureLine(child: line) : line;
 
   /// The choices of the `dotnet-configuration` dropdown,
   /// for its menu and its chosen value.
@@ -189,16 +194,16 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
           ],
           if (_status case final status?) ...[
             const SizedBox(height: BifrostSpace.s8),
-            _statusLine(
-              Semantics(
+            // One line whatever the status, so that its live region keeps
+            // its node when a run ends in a failure (ruling C40).
+            StatusLine(
+              kind: _plainKeys.contains(status)
+                  ? StatusKind.plain
+                  : StatusKind.failure,
+              child: Semantics(
                 liveRegion: true,
                 child: Text(text(status), key: const Key('dotnet-status')),
               ),
-              failed: !const {
-                'dotnet.running',
-                'dotnet.succeeded',
-                ..._cancelKeys,
-              }.contains(status),
             ),
           ],
           // The run's console output: in a panel once there is some, and

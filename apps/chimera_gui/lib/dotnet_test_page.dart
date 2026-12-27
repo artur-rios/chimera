@@ -30,10 +30,24 @@ class DotnetTestPage extends StatefulWidget {
   State<DotnetTestPage> createState() => _DotnetTestPageState();
 }
 
+/// The status while the tests run.
+const _testing = 'dotnet.testing';
+
+/// The status of a run that found no tests.
+const _noTests = 'dotnet.noTests';
+
+/// The status of a run whose tests passed.
+const _testSucceeded = 'dotnet.testSucceeded';
+
 /// The message keys of a test run the user cancelled. The service reports a
 /// cancel as a failure, but the user asked for it: its status stays a plain
 /// line, not a failure's (ruling C39).
 const _cancelKeys = {'error.dotnet.testCancelled'};
+
+/// The statuses drawn as a plain line: the run's progress, its two
+/// successes and a cancel, each named once above and set from that name.
+/// Any other status is a failure's message key, drawn as a failure.
+const _plainKeys = {_testing, _noTests, _testSucceeded, ..._cancelKeys};
 
 class _DotnetTestPageState extends State<DotnetTestPage> {
   final _base = TextEditingController();
@@ -55,7 +69,7 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
       _cancellation = token;
       _diagnostics = '';
       _paths = null;
-      _status = 'dotnet.testing';
+      _status = _testing;
     });
     final result = await (widget.tester ?? createDotnetTestService().test)(
       DotnetTestRequest(
@@ -76,9 +90,7 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
     setState(() {
       _cancellation = null;
       if (result is ChimeraSuccess<DotnetTestOutput>) {
-        _status = result.value.noTests
-            ? 'dotnet.noTests'
-            : 'dotnet.testSucceeded';
+        _status = result.value.noTests ? _noTests : _testSucceeded;
         _paths =
             '${result.value.resultsDirectory}\n${result.value.reportDirectory}';
       } else {
@@ -97,12 +109,6 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
       }
     });
   }
-
-  /// The run's status [line]: a failure's (any status but the run's
-  /// progress, its two successes and a cancel, each a failure's message key)
-  /// in a [FailureLine], the others as they are.
-  Widget _statusLine(Widget line, {required bool failed}) =>
-      failed ? FailureLine(child: line) : line;
 
   @override
   Widget build(BuildContext context) {
@@ -150,17 +156,16 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
           ],
           if (_status case final status?) ...[
             const SizedBox(height: BifrostSpace.s8),
-            _statusLine(
-              Semantics(
+            // One line whatever the status, so that its live region keeps
+            // its node when a run ends in a failure (ruling C40).
+            StatusLine(
+              kind: _plainKeys.contains(status)
+                  ? StatusKind.plain
+                  : StatusKind.failure,
+              child: Semantics(
                 liveRegion: true,
                 child: Text(text(status), key: const Key('dotnet-test-status')),
               ),
-              failed: !const {
-                'dotnet.testing',
-                'dotnet.noTests',
-                'dotnet.testSucceeded',
-                ..._cancelKeys,
-              }.contains(status),
             ),
           ],
           // The report's paths and the run's console output: in one panel

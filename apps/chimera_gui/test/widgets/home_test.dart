@@ -694,8 +694,10 @@ void main() {
             await tester.tap(segment);
             await tester.pumpAndSettle();
             final line = find.byKey(Key(status));
-            Finder warning() =>
-                find.ancestor(of: line, matching: find.byType(WarningLine));
+            Finder warning() => find.ancestor(
+              of: line,
+              matching: statusLines(StatusKind.warning),
+            );
 
             expect(line, findsOneWidget);
             expect(warning(), findsNothing, reason: 'saving');
@@ -727,6 +729,43 @@ void main() {
     }
 
     testWidgets(
+      'GivenAFailingStore_WhenThe${key.name}GoesFromSavingToNotSaved_ThenItsStatusKeepsItsElementAndSemanticsNode',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          final gateway = _PendingPreferenceGateway(key);
+          await pumpHome(tester, gateway: gateway);
+          final segment = find.descendant(
+            of: find.byKey(Key(selector)),
+            matching: find.text(choice),
+          );
+          await tester.ensureVisible(segment);
+          await tester.pumpAndSettle();
+          await tester.tap(segment);
+          await tester.pumpAndSettle();
+          final line = find.byKey(Key(status));
+          final saving = line.evaluate().single;
+          final node = tester.getSemantics(line).id;
+
+          gateway.fail();
+          await tester.pumpAndSettle();
+          final words = find.descendant(of: line, matching: find.byType(Text));
+
+          expectWarningLine(tester, words);
+          expect(line.evaluate().single, same(saving), reason: 'element');
+          expect(tester.getSemantics(line).id, node, reason: 'node');
+          expect(
+            tester.getSemantics(line).label,
+            tester.widget<Text>(words).data,
+            reason: 'the live region reads the new status',
+          );
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
       'GivenAWorkingStore_WhenThe${key.name}IsChosen_ThenSavedStaysPlain',
       (tester) async {
         await pumpHome(tester);
@@ -740,13 +779,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(Key(status)), findsOneWidget);
-        expect(
-          find.ancestor(
-            of: find.byKey(Key(status)),
-            matching: find.byType(WarningLine),
-          ),
-          findsNothing,
-        );
+        expect(markedLinesAbove(find.byKey(Key(status))), findsNothing);
       },
     );
   }

@@ -110,15 +110,8 @@ class FailureLine extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
-    return _StatusLine(
-      icon: Icons.error_outline,
-      glyph: error,
-      words: error,
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      StatusLine(kind: StatusKind.failure, child: child);
 }
 
 /// A warning on a page (a weak algorithm, a token that is not verified):
@@ -132,12 +125,8 @@ class WarningLine extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => _StatusLine(
-    icon: Icons.warning_amber_outlined,
-    glyph: BifrostColors.of(context).warning,
-    words: Theme.of(context).colorScheme.onSurface,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      StatusLine(kind: StatusKind.warning, child: child);
 }
 
 /// An explanation that stands in for what a page cannot do here (a native
@@ -157,42 +146,77 @@ class MutedLine extends StatelessWidget {
   );
 }
 
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({
-    required this.icon,
-    required this.glyph,
-    required this.words,
-    required this.child,
-  });
+/// What a [StatusLine] reports, which decides its look alone.
+enum StatusKind {
+  /// Progress or an outcome the person wanted (running, succeeded,
+  /// cancelled, saving, saved): the words as they are, with no glyph.
+  plain,
 
-  final IconData icon;
-  final Color glyph;
-  final Color words;
+  /// A failure: the error glyph, the words in the error colour.
+  failure,
+
+  /// A warning: the warning glyph in the theme's warning colour, the words
+  /// in the text colour.
+  warning,
+}
+
+/// A status whose [kind] can change while it is shown (a run that ends in
+/// a failure, a preference that could not be saved): [child] drawn as a
+/// [FailureLine], a [WarningLine] or plain, by [kind].
+///
+/// It always builds the same widgets around [child], whatever the kind:
+/// a change of kind changes the glyph, the gap and the colour, never
+/// [child]'s element, so its live region keeps its semantics node and
+/// assistive technology reads the new words as an update of the same
+/// line (ruling C40). A plain line draws no glyph and no gap: it takes
+/// exactly the room [child] takes alone. As [FailureLine], it adds no
+/// semantics node.
+class StatusLine extends StatelessWidget {
+  const StatusLine({required this.kind, required this.child, super.key});
+
+  final StatusKind kind;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // One body line high, so that it sits on the words' first line, and
-      // scaled with the text, so that it still does at twice the size.
-      ExcludeSemantics(
-        child: Icon(
-          icon,
-          color: glyph,
-          size: BifrostTypeScale.body.height,
-          applyTextScaling: true,
-        ),
+  Widget build(BuildContext context) {
+    final (IconData? icon, Color? glyph, Color? words) = switch (kind) {
+      StatusKind.plain => (null, null, null),
+      StatusKind.failure => (
+        Icons.error_outline,
+        Theme.of(context).colorScheme.error,
+        Theme.of(context).colorScheme.error,
       ),
-      const SizedBox(width: BifrostSpace.s8),
-      Expanded(
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: words),
-          child: child,
-        ),
+      StatusKind.warning => (
+        Icons.warning_amber_outlined,
+        BifrostColors.of(context).warning,
+        Theme.of(context).colorScheme.onSurface,
       ),
-    ],
-  );
+    };
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // One body line high, so that it sits on the words' first line, and
+        // scaled with the text, so that it still does at twice the size.
+        ExcludeSemantics(
+          child: icon == null
+              ? const SizedBox.shrink()
+              : Icon(
+                  icon,
+                  color: glyph,
+                  size: BifrostTypeScale.body.height,
+                  applyTextScaling: true,
+                ),
+        ),
+        SizedBox(width: icon == null ? 0 : BifrostSpace.s8),
+        Expanded(
+          child: DefaultTextStyle.merge(
+            style: words == null ? null : TextStyle(color: words),
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Bifrost's mono, for output that is code or data (a hash, a UUID, an
