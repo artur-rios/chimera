@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
@@ -12,6 +13,10 @@ import 'package:file_picker_web/src/file_picker_web_options.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef QrEncodeOperationService =
     OperationService<QrEncodeOperationRequest, QrEncodeOutput>;
@@ -311,254 +316,242 @@ final class _QrEncodePageState extends State<QrEncodePage> {
             '${output.size} x ${output.size}, '
             '${_label('versionLabel')} ${output.version}, '
             '${_correctionLabel(output.errorCorrection)}.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Image.memory(
-                output.pngBytes,
-                key: const Key('qr-encode-preview'),
-                width: 320,
-                height: 320,
-                filterQuality: FilterQuality.none,
-                semanticLabel: _label('previewLabel'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text('${output.size} x ${output.size}'),
-                  Text('${_label('versionLabel')}: ${output.version}'),
-                  Text(
-                    '${_label('correctionLabel')}: '
-                    '${_correctionLabel(output.errorCorrection)}',
+        child: ResultPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // 320 px square when there is room, and as wide as the panel
+              // when there is not: the code keeps its own colours and quiet
+              // zone (they are the PNG's), only its scale changes.
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Image.memory(
+                      output.pngBytes,
+                      key: const Key('qr-encode-preview'),
+                      width: 320,
+                      height: 320,
+                      filterQuality: FilterQuality.none,
+                      semanticLabel: _label('previewLabel'),
+                    ),
                   ),
-                  Text(
-                    '${_label('outputByteCountLabel')}: '
-                    '${output.outputByteCount}',
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: BifrostSpace.s12),
+              ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text('${output.size} x ${output.size}'),
+                    Text('${_label('versionLabel')}: ${output.version}'),
+                    Text(
+                      '${_label('correctionLabel')}: '
+                      '${_correctionLabel(output.errorCorrection)}',
+                    ),
+                    Text(
+                      '${_label('outputByteCountLabel')}: '
+                      '${output.outputByteCount}',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _ordered(
-                    1,
-                    KeyedSubtree(
-                      key: ValueKey(_editorGeneration),
-                      child: TextField(
-                        key: const Key('qr-encode-input'),
-                        controller: _input,
-                        focusNode: _inputFocus,
-                        autofocus: _editorGeneration == 0,
-                        enabled: !_busy,
-                        minLines: 3,
-                        maxLines: 8,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        onChanged: _changed,
-                        decoration: InputDecoration(
-                          labelText: _label('inputLabel'),
-                          border: const OutlineInputBorder(),
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      _ordered(
-                        2,
-                        OutlinedButton.icon(
-                          key: const Key('qr-encode-file'),
-                          onPressed: _busy ? null : _loadFile,
-                          icon: const Icon(Icons.file_open),
-                          label: Text(_label('fileAction')),
-                        ),
-                      ),
-                      _ordered(
-                        3,
-                        OutlinedButton.icon(
-                          key: const Key('qr-encode-paste'),
-                          onPressed: _busy ? null : _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(_label('pasteAction')),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _ordered(
-                    4,
-                    DropdownButtonFormField<QrErrorCorrection>(
-                      key: const Key('qr-encode-correction'),
-                      initialValue: _correction,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: _label('correctionLabel'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: QrErrorCorrection.values
-                          .map(
-                            (value) => DropdownMenuItem<QrErrorCorrection>(
-                              value: value,
-                              child: Text(_correctionLabel(value)),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: _busy
-                          ? null
-                          : (value) {
-                              if (value == null) return;
-                              setState(() {
-                                _correction = value;
-                                _clearFeedback();
-                              });
-                            },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _ordered(
-                          5,
-                          TextField(
-                            key: const Key('qr-encode-size'),
-                            controller: _size,
-                            enabled: !_busy,
-                            keyboardType: TextInputType.number,
-                            onChanged: _changed,
-                            decoration: InputDecoration(
-                              labelText: _label('sizeLabel'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ordered(
-                          6,
-                          TextField(
-                            key: const Key('qr-encode-margin'),
-                            controller: _margin,
-                            enabled: !_busy,
-                            keyboardType: TextInputType.number,
-                            onChanged: _changed,
-                            decoration: InputDecoration(
-                              labelText: _label('marginLabel'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _ordered(
-                          7,
-                          TextField(
-                            key: const Key('qr-encode-foreground'),
-                            controller: _foreground,
-                            enabled: !_busy,
-                            onChanged: _changed,
-                            decoration: InputDecoration(
-                              labelText: _label('foregroundLabel'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ordered(
-                          8,
-                          TextField(
-                            key: const Key('qr-encode-background'),
-                            controller: _background,
-                            enabled: !_busy,
-                            onChanged: _changed,
-                            decoration: InputDecoration(
-                              labelText: _label('backgroundLabel'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _ordered(
-                    8.5,
-                    ElevatedButton(
-                      key: const Key('qr-encode-submit'),
-                      onPressed: _busy ? null : _generate,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('qr-encode-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Semantics(liveRegion: true, child: Text(notice)),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    _result(output),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      10,
-                      OutlinedButton.icon(
-                        key: const Key('qr-encode-save'),
-                        onPressed: _busy ? null : _save,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(_label('saveAction')),
-                      ),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _ordered(
+            1,
+            KeyedSubtree(
+              key: ValueKey(_editorGeneration),
+              child: TextField(
+                key: const Key('qr-encode-input'),
+                controller: _input,
+                focusNode: _inputFocus,
+                autofocus: _editorGeneration == 0,
+                enabled: !_busy,
+                minLines: 3,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                onChanged: _changed,
+                decoration: InputDecoration(
+                  labelText: _label('inputLabel'),
+                  alignLabelWithHint: true,
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: <Widget>[
+              _ordered(
+                2,
+                OutlinedButton.icon(
+                  key: const Key('qr-encode-file'),
+                  onPressed: _busy ? null : _loadFile,
+                  icon: const Icon(Icons.file_open),
+                  label: Text(_label('fileAction')),
+                ),
+              ),
+              _ordered(
+                3,
+                OutlinedButton.icon(
+                  key: const Key('qr-encode-paste'),
+                  onPressed: _busy ? null : _paste,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(_label('pasteAction')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s12),
+          _ordered(
+            4,
+            DropdownButtonFormField<QrErrorCorrection>(
+              key: const Key('qr-encode-correction'),
+              initialValue: _correction,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: _label('correctionLabel')),
+              items: QrErrorCorrection.values
+                  .map(
+                    (value) => DropdownMenuItem<QrErrorCorrection>(
+                      value: value,
+                      child: Text(_correctionLabel(value)),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: _busy
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _correction = value;
+                        _clearFeedback();
+                      });
+                    },
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s12),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _ordered(
+                  5,
+                  TextField(
+                    key: const Key('qr-encode-size'),
+                    controller: _size,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    onChanged: _changed,
+                    decoration: InputDecoration(labelText: _label('sizeLabel')),
+                  ),
+                ),
+              ),
+              const SizedBox(width: BifrostSpace.s12),
+              Expanded(
+                child: _ordered(
+                  6,
+                  TextField(
+                    key: const Key('qr-encode-margin'),
+                    controller: _margin,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    onChanged: _changed,
+                    decoration: InputDecoration(
+                      labelText: _label('marginLabel'),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s12),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _ordered(
+                  7,
+                  TextField(
+                    key: const Key('qr-encode-foreground'),
+                    controller: _foreground,
+                    enabled: !_busy,
+                    onChanged: _changed,
+                    decoration: InputDecoration(
+                      labelText: _label('foregroundLabel'),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: BifrostSpace.s12),
+              Expanded(
+                child: _ordered(
+                  8,
+                  TextField(
+                    key: const Key('qr-encode-background'),
+                    controller: _background,
+                    enabled: !_busy,
+                    onChanged: _changed,
+                    decoration: InputDecoration(
+                      labelText: _label('backgroundLabel'),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s12),
+          _ordered(
+            8.5,
+            ElevatedButton(
+              key: const Key('qr-encode-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _generate,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('qr-encode-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(liveRegion: true, child: Text(notice)),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            _result(output),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              10,
+              OutlinedButton.icon(
+                key: const Key('qr-encode-save'),
+                onPressed: _busy ? null : _save,
+                icon: const Icon(Icons.save_alt),
+                label: Text(_label('saveAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );

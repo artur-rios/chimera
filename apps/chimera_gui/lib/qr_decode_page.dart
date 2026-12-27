@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
@@ -13,6 +14,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'empty_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef QrDecodeFilePicker = Future<List<int>?> Function();
 typedef QrDecodeClipboardWriter = Future<void> Function(String value);
@@ -281,143 +285,128 @@ final class _QrDecodePageState extends State<QrDecodePage> {
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    OutlinedButton.icon(
-                      key: const Key('qr-decode-file'),
-                      focusNode: _fileFocus,
-                      autofocus: true,
-                      onPressed: _busy ? null : _loadFile,
-                      icon: const Icon(Icons.file_open),
-                      label: Text(_label('fileAction')),
-                    ),
-                  ),
-                  if (_source != null) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _label('inputReady'),
-                        key: const Key('qr-decode-input-ready'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  _ordered(
-                    2,
-                    ElevatedButton(
-                      key: const Key('qr-decode-submit'),
-                      onPressed: _busy || _source == null ? null : _decode,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('qr-decode-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 16),
-                    Semantics(liveRegion: true, child: Text(notice)),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _ordered(
-                      3,
-                      Focus(
-                        focusNode: _resultFocus,
-                        child: Semantics(
-                          key: const Key('qr-decode-result-semantics'),
-                          container: true,
-                          explicitChildNodes: true,
-                          focusable: true,
-                          liveRegion: true,
-                          role: SemanticsRole.region,
-                          label:
-                              '${_label('resultLabel')} ${_label('resultSuccess')}',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxHeight: 240,
-                                ),
-                                child: SingleChildScrollView(
-                                  child: ExcludeFocus(
-                                    child: SelectableText(
-                                      output.text,
-                                      key: const Key('qr-decode-result'),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                '${_label('formatLabel')}: ${output.format}',
-                              ),
-                              Text(
-                                '${_label('dimensionsLabel')}: ${output.width} x ${output.height}',
-                              ),
-                              Text(
-                                '${_label('inputByteCountLabel')}: ${output.inputByteCount}',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            OutlinedButton.icon(
+              key: const Key('qr-decode-file'),
+              focusNode: _fileFocus,
+              autofocus: true,
+              onPressed: _busy ? null : _loadFile,
+              icon: const Icon(Icons.file_open),
+              label: Text(_label('fileAction')),
+            ),
+          ),
+          if (_source != null) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _label('inputReady'),
+                key: const Key('qr-decode-input-ready'),
+              ),
+            ),
+          ],
+          const SizedBox(height: BifrostSpace.s12),
+          _ordered(
+            2,
+            ElevatedButton(
+              key: const Key('qr-decode-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy || _source == null ? null : _decode,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s16),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('qr-decode-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(liveRegion: true, child: Text(notice)),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _ordered(
+              3,
+              Focus(
+                focusNode: _resultFocus,
+                child: Semantics(
+                  key: const Key('qr-decode-result-semantics'),
+                  container: true,
+                  explicitChildNodes: true,
+                  focusable: true,
+                  liveRegion: true,
+                  role: SemanticsRole.region,
+                  label: '${_label('resultLabel')} ${_label('resultSuccess')}',
+                  child: ResultPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _ordered(
-                          4,
-                          OutlinedButton.icon(
-                            key: const Key('qr-decode-copy'),
-                            onPressed: _busy ? null : _copy,
-                            icon: const Icon(Icons.copy),
-                            label: Text(_label('copyAction')),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 240),
+                          child: SingleChildScrollView(
+                            child: ExcludeFocus(
+                              child: SelectableText(
+                                output.text,
+                                key: const Key('qr-decode-result'),
+                                style: monoOf(context),
+                              ),
+                            ),
                           ),
                         ),
-                        _ordered(
-                          5,
-                          OutlinedButton.icon(
-                            key: const Key('qr-decode-save'),
-                            onPressed: _busy ? null : _save,
-                            icon: const Icon(Icons.save_alt),
-                            label: Text(_label('saveAction')),
-                          ),
+                        const SizedBox(height: BifrostSpace.s12),
+                        Text('${_label('formatLabel')}: ${output.format}'),
+                        Text(
+                          '${_label('dimensionsLabel')}: ${output.width} x ${output.height}',
+                        ),
+                        Text(
+                          '${_label('inputByteCountLabel')}: ${output.inputByteCount}',
                         ),
                       ],
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+            const SizedBox(height: BifrostSpace.s12),
+            Wrap(
+              spacing: BifrostSpace.s8,
+              runSpacing: BifrostSpace.s8,
+              children: [
+                _ordered(
+                  4,
+                  OutlinedButton.icon(
+                    key: const Key('qr-decode-copy'),
+                    onPressed: _busy ? null : _copy,
+                    icon: const Icon(Icons.copy),
+                    label: Text(_label('copyAction')),
+                  ),
+                ),
+                _ordered(
+                  5,
+                  OutlinedButton.icon(
+                    key: const Key('qr-decode-save'),
+                    onPressed: _busy ? null : _save,
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(_label('saveAction')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     ),
   );
