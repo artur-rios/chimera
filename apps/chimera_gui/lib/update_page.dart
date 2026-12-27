@@ -1,6 +1,9 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'tool_page.dart';
 
 typedef UpdateCheckCallback =
     Future<ChimeraResult<UpdateCheckResult>> Function();
@@ -166,107 +169,71 @@ final class _UpdatePageState extends State<UpdatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.catalog.lookup(widget.localeTag, 'update.pageTitle'),
-        ),
-      ),
-      body: Focus(
-        autofocus: true,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      widget.catalog.lookup(
-                        widget.localeTag,
-                        'update.pageTitle',
-                      ),
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    widget.catalog.lookup(
-                      widget.localeTag,
-                      'update.description',
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    key: const Key('update-check-action'),
-                    onPressed: _checking || _applying || _updatePending
-                        ? null
-                        : _check,
-                    icon: const Icon(Icons.system_update_alt),
-                    label: Text(
-                      widget.catalog.lookup(
-                        widget.localeTag,
-                        'update.checkAction',
-                      ),
-                    ),
-                  ),
-                  if (_availableRelease != null &&
-                      widget.applier != null) ...<Widget>[
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      key: const Key('update-apply-action'),
-                      onPressed: _checking || _applying
-                          ? null
-                          : _confirmAndApply,
-                      icon: const Icon(Icons.download_for_offline),
-                      label: Text(
-                        widget.catalog.lookup(
-                          widget.localeTag,
-                          'update.applyAction',
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_checking) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      key: const Key('update-check-progress'),
-                      liveRegion: true,
-                      label: widget.catalog.lookup(
-                        widget.localeTag,
-                        'update.checking',
-                      ),
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                  ],
-                  if (_applying) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      key: const Key('update-apply-progress'),
-                      liveRegion: true,
-                      label: widget.catalog.lookup(
-                        widget.localeTag,
-                        'update.applying',
-                      ),
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                  ],
-                  if (_status != null) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      key: const Key('update-check-status'),
-                      liveRegion: true,
-                      child: Text(_status!),
-                    ),
-                  ],
-                ],
-              ),
+    return ToolPage(
+      title: widget.catalog.lookup(widget.localeTag, 'update.pageTitle'),
+      autofocus: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              widget.catalog.lookup(widget.localeTag, 'update.pageTitle'),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s12),
+          Text(widget.catalog.lookup(widget.localeTag, 'update.description')),
+          const SizedBox(height: BifrostSpace.s24),
+          // The check keeps the theme's tonal look: once a release is found,
+          // its install button under it (a FilledButton) is the page's
+          // primary action, as the two differed before the redesign.
+          ElevatedButton.icon(
+            key: const Key('update-check-action'),
+            onPressed: _checking || _applying || _updatePending ? null : _check,
+            icon: const Icon(Icons.system_update_alt),
+            label: Text(
+              widget.catalog.lookup(widget.localeTag, 'update.checkAction'),
+            ),
+          ),
+          if (_availableRelease != null && widget.applier != null) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s12),
+            FilledButton.icon(
+              key: const Key('update-apply-action'),
+              onPressed: _checking || _applying ? null : _confirmAndApply,
+              icon: const Icon(Icons.download_for_offline),
+              label: Text(
+                widget.catalog.lookup(widget.localeTag, 'update.applyAction'),
+              ),
+            ),
+          ],
+          if (_checking) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              key: const Key('update-check-progress'),
+              liveRegion: true,
+              label: widget.catalog.lookup(widget.localeTag, 'update.checking'),
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+          ],
+          if (_applying) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              key: const Key('update-apply-progress'),
+              liveRegion: true,
+              label: widget.catalog.lookup(widget.localeTag, 'update.applying'),
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+          ],
+          if (_status != null) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              key: const Key('update-check-status'),
+              liveRegion: true,
+              child: Text(_status!),
+            ),
+          ],
+        ],
       ),
     );
   }

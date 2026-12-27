@@ -8,20 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// failure and warning lines and the mono (`look.dart`), and the inputs the
 /// theme draws. A page file builds none of them by hand: no explicit input
 /// outline, no bordered or decorated box, no text style or weight of its
-/// own, no `Scaffold` or `AppBar` of its own.
+/// own, no `Scaffold` or `AppBar` of its own. Every page has moved onto
+/// them (plan Tasks 4 to 8): no page is exempt, and what one keeps of its
+/// own is a named exception, counted.
 ///
 /// `test/look_guard_test.dart` guards Bifrost's one rule (no colour, button
 /// style or theme of the app's own); this guard names what the pages
 /// themselves repeat, which that rule's patterns do not.
 void main() {
-  /// The page files that still build a piece by hand, each with the task
-  /// of the plan that moves it onto the shared pieces. The list shrinks to
-  /// nothing as the pages move.
-  const allowed = <String, String>{
-    // Task 8: the generators, the native forms and the update page.
-    'lib/update_page.dart': 'Task 8',
-  };
-
   /// A piece a page legitimately keeps of its own, each pattern with the
   /// number of times the file may match it, and why. Every other pattern
   /// stays forbidden in the file, and a named one matched another number of
@@ -161,28 +155,29 @@ void main() {
     );
   });
 
-  test(
-    'GivenThePageFiles_WhenScanned_ThenNoneOutsideTheListBuildsAPieceByHand',
-    () {
-      final all = pages();
-      final offenders = [
-        for (final MapEntry(key: path, value: source) in all.entries)
-          if (!allowed.containsKey(path)) ...offences(path, source),
-      ];
+  test('GivenThePageFiles_WhenScanned_ThenNoneBuildsAPieceByHandBeyondItsNamedExceptions', () {
+    final all = pages();
+    final offenders = [
+      for (final MapEntry(key: path, value: source) in all.entries)
+        ...offences(path, source),
+    ];
 
-      expect(all, contains('lib/url_encode_page.dart'));
-      expect(all, contains('lib/router.dart'));
-      expect(all, isNot(contains('lib/tool_page.dart')));
-      expect(
-        offenders,
-        isEmpty,
-        reason:
-            'A page is drawn from the shared pieces (tool_page.dart, '
-            'result_panel.dart, look.dart) and the theme. Use them, or name '
-            'the exception here with its reason:\n${offenders.join('\n')}',
-      );
-    },
-  );
+    // Every page is scanned: the 52 tools' pages and home's router, the
+    // frame aside. (A page added or removed changes this count: scan it.)
+    expect(all, hasLength(53));
+    expect(all, contains('lib/url_encode_page.dart'));
+    expect(all, contains('lib/update_page.dart'));
+    expect(all, contains('lib/router.dart'));
+    expect(all, isNot(contains('lib/tool_page.dart')));
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'A page is drawn from the shared pieces (tool_page.dart, '
+          'result_panel.dart, look.dart) and the theme. Use them, or name '
+          'the exception here with its reason:\n${offenders.join('\n')}',
+    );
+  });
 
   test('GivenANamedException_WhenASecondUseOrAnotherPieceIsWritten_ThenTheScanCatchesIt', () {
     const path = 'lib/text_compare_page.dart';
@@ -216,8 +211,6 @@ void main() {
             in named.entries)
           if (!all.containsKey(path))
             '$path: no such page file'
-          else if (allowed.containsKey(path))
-            '$path: also on the list of pages still to move'
           else
             for (final MapEntry(key: what, value: times) in may.entries)
               if (count(all[path]!, what) != times)
@@ -229,33 +222,26 @@ void main() {
     expect(named.keys, ['lib/text_compare_page.dart']);
   });
 
-  test(
-    'GivenTheNamedFiles_WhenScanned_ThenEachStillExistsAndBuildsAPieceByHand',
-    () {
-      // The complement: a named file that no longer needs its place on the
-      // list (or no longer exists) is an allowance the next change could use
-      // unnoticed. Take it out.
-      final all = pages();
-
-      expect(
-        [
-          for (final path in allowed.keys)
-            if (!all.containsKey(path))
-              '$path: no such page file'
-            else if (matches(all[path]!).isEmpty)
-              '$path: builds nothing by hand',
-        ],
-        isEmpty,
-        reason: 'remove these from the list',
-      );
-      expect(
-        [
-          for (final path in shared.keys)
-            if (!File(path).existsSync()) path,
-        ],
-        isEmpty,
-        reason: 'the shared files named here no longer exist',
-      );
-    },
-  );
+  test('GivenTheSharedFrame_WhenScanned_ThenItStillExistsAndBuildsWhatItIsExcludedFor', () {
+    // The complement of the frame's exclusion: the files left out of the
+    // scan as shared pieces must still exist and still build the pieces
+    // (the Scaffold and the AppBar) they are left out for; one that no
+    // longer does is an exclusion the next change could use unnoticed.
+    // Take it out, and the scan covers it again.
+    expect(
+      [
+        for (final path in shared.keys)
+          if (!File(path).existsSync())
+            '$path: no such file'
+          else if (!matches(File(path).readAsStringSync())
+                  .contains('a Scaffold of its own') ||
+              !matches(File(path).readAsStringSync())
+                  .contains('an AppBar of its own'))
+            '$path: builds no frame',
+      ],
+      isEmpty,
+      reason: 'remove these from the shared files',
+    );
+    expect(shared.keys, ['lib/tool_page.dart']);
+  });
 }
