@@ -937,6 +937,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('json-csv-submit')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('json-csv-save')));
     await tester.tap(find.byKey(const Key('json-csv-save')));
     await tester.pumpAndSettle();
 
@@ -963,6 +964,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('json-csv-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('json-csv-save')));
       await tester.tap(find.byKey(const Key('json-csv-save')));
       await tester.pumpAndSettle();
 

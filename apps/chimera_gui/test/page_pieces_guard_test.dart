@@ -21,8 +21,6 @@ void main() {
     // Task 7: data, text and the compare pages.
     'lib/cron_page.dart': 'Task 7',
     'lib/date_page.dart': 'Task 7',
-    'lib/json_csv_page.dart': 'Task 7',
-    'lib/json_table_page.dart': 'Task 7',
     'lib/list_compare_page.dart': 'Task 7',
     'lib/number_base_page.dart': 'Task 7',
     'lib/sql_format_page.dart': 'Task 7',
