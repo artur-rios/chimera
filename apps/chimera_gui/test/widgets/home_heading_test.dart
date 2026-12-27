@@ -37,9 +37,10 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(tester.widget<Semantics>(heading).properties.header, isTrue);
-          // The mark's 44 px leave a 320 px window's name, at twice its
-          // size, too narrow for one line: it wraps there (2 lines).
-          expect(tester.getSize(name).height, line * (width == 320 ? 2 : 1));
+          // The name is whole on one line at every width: where it does not
+          // fit beside the mark (320 px at twice its size) the mark stands
+          // above it.
+          expect(tester.getSize(name).height, line);
           // The brand mark takes the heading's first 32 px and its gap:
           // the mark stands at the inset, where the name did, and the name
           // follows it (home_mark_test.dart pins the mark itself).
@@ -50,8 +51,7 @@ void main() {
           expect(
             tester.getTopLeft(name).dx,
             bifrostPageInset(bifrostWindowClassFor(width)) +
-                BifrostSpace.s32 +
-                BifrostSpace.s12,
+                (width == 320 ? 0 : BifrostSpace.s32 + BifrostSpace.s12),
           );
           expect(
             tester.getBottomLeft(name).dy,

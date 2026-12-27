@@ -46,18 +46,29 @@ class HomeFrame extends StatelessWidget {
   );
 }
 
-/// Home's heading block: the brand mark, then [name] over [description].
+/// Home's heading block: the brand mark, [name] and [description].
 ///
 /// The mark is [BifrostSpace.s32] square (Bifrost's tile for Chimera, which
-/// reads the same on a light and a dark page) at the start of the block,
-/// centred on the first line of the name, [BifrostSpace.s12] before the text.
-/// The text keeps its own widths: it fills what is left of the block and the
-/// name wraps there, so the description stands under the name, not under the
-/// mark. The mark is out of semantics and out of the focus order: the name
-/// says it.
-class HomeHeading extends StatelessWidget {
+/// reads the same on a light and a dark page). Where the name fits on one
+/// line beside it, the mark stands at the start of the block, centred on the
+/// name's first line, [BifrostSpace.s12] before the text, and the text (name
+/// over description) starts after it. Where it does not, the mark stands
+/// above the name, [BifrostSpace.s12] over it, and the name and the
+/// description start at the block's own start edge: the name is never broken
+/// to make room for the mark.
+///
+/// Whether the name fits is measured, not decided by a width: it is laid out
+/// on one line with the style it is drawn in, the ambient text scale, text
+/// direction and locale, against the width left beside the mark.
+///
+/// The name and the description keep their place in the tree (a global key
+/// carries each between the two arrangements), so a change of text scale
+/// does not rebuild their nodes. The mark is out of semantics and out of the
+/// focus order: the name says it.
+class HomeHeading extends StatefulWidget {
   const HomeHeading({
     required this.name,
+    required this.nameText,
     required this.nameStyle,
     required this.description,
     super.key,
@@ -66,46 +77,90 @@ class HomeHeading extends StatelessWidget {
   /// The name, already carrying its header semantics, set in [nameStyle].
   final Widget name;
 
-  /// The style [name] is drawn in: its first line's height centres the mark.
+  /// The text [name] shows, which is measured.
+  final String nameText;
+
+  /// The style [name] is drawn in.
   final TextStyle? nameStyle;
 
   /// The description, under the name.
   final Widget description;
 
   @override
-  Widget build(BuildContext context) {
-    final style = nameStyle;
-    final firstLine = MediaQuery.textScalerOf(context)
-        .scale((style?.fontSize ?? 0) * (style?.height ?? 1));
+  State<HomeHeading> createState() => _HomeHeadingState();
+}
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SizedBox(
-          height: math.max(firstLine, BifrostSpace.s32),
-          child: const Center(
-            child: Image(
-              key: Key('home-mark'),
-              image: AssetImage('assets/brand/mark.png'),
-              width: BifrostSpace.s32,
-              height: BifrostSpace.s32,
-              // The name says it.
-              excludeFromSemantics: true,
-            ),
-          ),
-        ),
-        const SizedBox(width: BifrostSpace.s12),
-        Expanded(
-          child: Column(
+class _HomeHeadingState extends State<HomeHeading> {
+  final GlobalKey _nameKey = GlobalKey();
+  final GlobalKey _descriptionKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = DefaultTextStyle.of(context).style.merge(widget.nameStyle);
+    final firstLine = scaler.scale(style.fontSize ?? 0) * (style.height ?? 1);
+
+    final painter = TextPainter(
+      text: TextSpan(text: widget.nameText, style: style),
+      textDirection: Directionality.of(context),
+      locale: Localizations.maybeLocaleOf(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final nameWidth = painter.width;
+    painter.dispose();
+
+    final name = KeyedSubtree(key: _nameKey, child: widget.name);
+    final description = KeyedSubtree(
+      key: _descriptionKey,
+      child: widget.description,
+    );
+    const mark = Image(
+      key: Key('home-mark'),
+      image: AssetImage('assets/brand/mark.png'),
+      width: BifrostSpace.s32,
+      height: BifrostSpace.s32,
+      // The name says it.
+      excludeFromSemantics: true,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final beside =
+            constraints.maxWidth - BifrostSpace.s32 - BifrostSpace.s12;
+        if (nameWidth <= beside) {
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              name,
-              const SizedBox(height: BifrostSpace.s8),
-              description,
+              SizedBox(
+                height: math.max(firstLine, BifrostSpace.s32),
+                child: const Center(child: mark),
+              ),
+              const SizedBox(width: BifrostSpace.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    name,
+                    const SizedBox(height: BifrostSpace.s8),
+                    description,
+                  ],
+                ),
+              ),
             ],
-          ),
-        ),
-      ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            mark,
+            const SizedBox(height: BifrostSpace.s12),
+            name,
+            const SizedBox(height: BifrostSpace.s8),
+            description,
+          ],
+        );
+      },
     );
   }
 }

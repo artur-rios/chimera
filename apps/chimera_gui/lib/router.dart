@@ -602,6 +602,7 @@ GoRouter buildRouter({
               children: <Widget>[
                 // The heading: the mark, then the name over the description.
                 HomeHeading(
+                  nameText: catalog.lookup(localeTag(), 'app.name'),
                   nameStyle: _homeTitleStyle(context),
                   name: Semantics(
                     key: const Key('app-title-heading'),

@@ -36,7 +36,7 @@ void main() {
   }
 
   for (final locale in ['en', 'pt-BR']) {
-    for (final width in [320.0, 360.0, 768.0, 1440.0]) {
+    for (final width in [360.0, 768.0, 1440.0]) {
       testWidgets(
         'GivenAWindow${width.toInt()}WideAndDoubleText${locale}_WhenHomeIsDrawn_ThenTheMarkIsWhereTheHeadingWasAndTheNameFollowsIt',
         (tester) async {
@@ -52,10 +52,6 @@ void main() {
           );
           final style = tester.widget<Text>(name).style!;
           final line = style.fontSize! * style.height! * 2;
-          // The 44 px the mark and its gap take leave a 320 px window's
-          // name (twice its size) too narrow for one line: it wraps there,
-          // within its block, and nothing overflows.
-          final lines = width == 320 ? 2 : 1;
 
           expect(tester.takeException(), isNull);
           expect(tester.getSize(find.byKey(mark)), const Size(32, 32));
@@ -74,7 +70,7 @@ void main() {
             closeTo(tester.getTopLeft(name).dy + line / 2, 0.5),
             reason: "centred on the name's first line",
           );
-          expect(tester.getSize(name).height, line * lines);
+          expect(tester.getSize(name).height, line);
           expect(
             tester.getBottomLeft(description).dy,
             lessThan(
@@ -85,6 +81,113 @@ void main() {
       );
     }
   }
+
+  for (final locale in ['en', 'pt-BR']) {
+    testWidgets(
+      'GivenAWindow320WideAndDoubleText${locale}_WhenTheNameDoesNotFitBesideTheMark_ThenTheMarkStandsAboveTheNameWhole',
+      (tester) async {
+        await pumpHome(tester, width: 320, locale: locale, textScale: 2);
+
+        const inset = 16.0;
+        expect(bifrostPageInset(bifrostWindowClassFor(320)), inset);
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup(locale, 'app.name')),
+        );
+        final description = find.text(
+          catalog.lookup(locale, 'app.description'),
+        );
+        final style = tester.widget<Text>(name).style!;
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(name).height,
+          style.fontSize! * style.height! * 2,
+        );
+        expect(tester.getTopLeft(name).dx, inset);
+        expect(tester.getTopLeft(find.byKey(mark)).dx, inset);
+        expect(
+          tester.getBottomLeft(find.byKey(mark)).dy + BifrostSpace.s12,
+          tester.getTopLeft(name).dy,
+        );
+        expect(tester.getTopLeft(description).dx, inset);
+      },
+    );
+  }
+
+  group('The rule is the measure of the name', () {
+    // The width the name needs on one line at twice its size, measured, and
+    // the window in which exactly [extra] px of room beside the mark are left.
+    Future<void> pumpAround(
+      WidgetTester tester, {
+      required double extra,
+    }) async {
+      await pumpHome(tester, width: 320, locale: 'en', textScale: 2);
+      final name = find.descendant(
+        of: find.byKey(const Key('app-title-heading')),
+        matching: find.text(catalog.lookup('en', 'app.name')),
+      );
+      final painter = TextPainter(
+        text: TextSpan(
+          text: catalog.lookup('en', 'app.name'),
+          style: tester.widget<Text>(name).style,
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: const TextScaler.linear(2),
+      )..layout();
+      final needed = painter.width;
+      painter.dispose();
+      final inset = bifrostPageInset(bifrostWindowClassFor(360));
+      await pumpHome(
+        tester,
+        width: needed + BifrostSpace.s32 + BifrostSpace.s12 + 2 * inset + extra,
+        locale: 'en',
+        textScale: 2,
+      );
+    }
+
+    testWidgets(
+      'GivenAWindowLeavingTheNameItsWidthBesideTheMark_WhenHomeIsDrawn_ThenTheMarkIsBesideIt',
+      (tester) async {
+        await pumpAround(tester, extra: 0.5);
+
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup('en', 'app.name')),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getTopLeft(name).dx,
+          greaterThan(tester.getTopLeft(find.byKey(mark)).dx),
+        );
+        expect(
+          tester.getCenter(find.byKey(mark)).dy,
+          lessThan(tester.getBottomLeft(name).dy),
+        );
+      },
+    );
+
+    testWidgets(
+      'GivenAWindowLeavingTheNameALittleLessThanItsWidth_WhenHomeIsDrawn_ThenTheMarkIsAboveIt',
+      (tester) async {
+        await pumpAround(tester, extra: -0.5);
+
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup('en', 'app.name')),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getBottomLeft(find.byKey(mark)).dy,
+          lessThanOrEqualTo(tester.getTopLeft(name).dy),
+        );
+        expect(
+          tester.getTopLeft(name).dx,
+          tester.getTopLeft(find.byKey(mark)).dx,
+        );
+      },
+    );
+  });
 
   testWidgets(
     'GivenHome_WhenItsSemanticsAreRead_ThenTheMarkIsExcludedAndTheHeadingStaysTheHeader',
