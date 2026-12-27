@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_platform/type_periodic_terminal.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'tool_page.dart';
 
 final class TypePeriodicPage extends StatefulWidget {
   const TypePeriodicPage({
@@ -86,61 +89,53 @@ final class _TypePeriodicPageState extends State<TypePeriodicPage>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(message('typePeriodic.pageTitle')),
-      leading: IconButton(
-        icon: const Icon(Icons.home),
-        tooltip: message('app.name'),
-        onPressed: () => context.go('/'),
-      ),
+  Widget build(BuildContext context) => ToolPage(
+    title: message('typePeriodic.pageTitle'),
+    maxWidth: 640,
+    leading: IconButton(
+      icon: const Icon(Icons.home),
+      tooltip: message('app.name'),
+      onPressed: () => context.go('/'),
     ),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(message('typePeriodic.description')),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _interval,
-                enabled: _cancellation == null,
-                decoration: InputDecoration(
-                  labelText: message('typePeriodic.interval'),
-                ),
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('type-periodic-start'),
-                onPressed: _cancellation == null
-                    ? () => unawaited(_start())
-                    : null,
-                child: Text(message('typePeriodic.start')),
-              ),
-              OutlinedButton(
-                key: const Key('type-periodic-stop'),
-                onPressed: _cancellation == null
-                    ? null
-                    : () => _cancellation?.cancel(),
-                child: Text(message('typePeriodic.stop')),
-              ),
-              if (_status != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    message(_status!)
-                        .replaceAll('{seconds}', '$_seconds')
-                        .replaceAll('{count}', '$_count'),
-                  ),
-                ),
-            ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(message('typePeriodic.description')),
+        const SizedBox(height: BifrostSpace.s16),
+        TextField(
+          controller: _interval,
+          enabled: _cancellation == null,
+          decoration: InputDecoration(
+            labelText: message('typePeriodic.interval'),
           ),
+          keyboardType: TextInputType.number,
         ),
-      ),
+        const SizedBox(height: BifrostSpace.s16),
+        FilledButton(
+          key: const Key('type-periodic-start'),
+          onPressed: _cancellation == null ? () => unawaited(_start()) : null,
+          child: Text(message('typePeriodic.start')),
+        ),
+        const SizedBox(height: BifrostSpace.s8),
+        OutlinedButton(
+          key: const Key('type-periodic-stop'),
+          onPressed: _cancellation == null
+              ? null
+              : () => _cancellation?.cancel(),
+          child: Text(message('typePeriodic.stop')),
+        ),
+        if (_status != null) ...[
+          const SizedBox(height: BifrostSpace.s8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              message(_status!)
+                  .replaceAll('{seconds}', '$_seconds')
+                  .replaceAll('{count}', '$_count'),
+            ),
+          ),
+        ],
+      ],
     ),
   );
 }

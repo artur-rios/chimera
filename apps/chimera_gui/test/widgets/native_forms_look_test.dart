@@ -12,6 +12,8 @@ import 'package:chimera_gui/look.dart';
 import 'package:chimera_gui/minimal_library_page.dart';
 import 'package:chimera_gui/project_template_page.dart';
 import 'package:chimera_gui/result_panel.dart';
+import 'package:chimera_gui/tool_page.dart';
+import 'package:chimera_gui/type_periodic_page.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +37,7 @@ final class _Form {
     this.maxWidth = 720,
     this.unsupported,
     this.refusedAction = _Refused.disabled,
+    this.leading = false,
   });
 
   /// The page, [supported] or refused as on the web (where the page can be).
@@ -64,6 +67,11 @@ final class _Form {
 
   /// What the page does with its action on the web.
   final _Refused refusedAction;
+
+  /// Whether the page's bar has a button before its title: the content
+  /// then starts under that button's glyph, the bar's first item, and not
+  /// under the title.
+  final bool leading;
 }
 
 enum _Refused { disabled, absent }
@@ -245,6 +253,21 @@ void main() {
       showResult: (tester) => tapInView(tester, _key('scaffold-create')),
       result: _refused(),
     ),
+    'type periodic': _Form(
+      // Off Windows the service refuses to start, with its explanation.
+      page: ({required supported}) => const TypePeriodicPage(
+        catalog: _catalog,
+        localeTag: 'en',
+        serviceFactory: TypePeriodicService.new,
+      ),
+      action: _key('type-periodic-start'),
+      first: find.byType(TextField),
+      inputs: {'interval': find.byType(TextField)},
+      showResult: (tester) => tapInView(tester, _key('type-periodic-start')),
+      result: find.textContaining('Linux and web'),
+      maxWidth: 640,
+      leading: true,
+    ),
   };
 
   for (final MapEntry(key: name, value: form) in forms.entries) {
@@ -273,7 +296,35 @@ void main() {
           (tester) async {
             await pumpPage(tester, brightness: brightness);
 
-            expectToolPage(tester, submit: form.action, first: form.first);
+            if (form.leading) {
+              // The glyph, which its button's touch target surrounds.
+              final leading = find.descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(Icon),
+              );
+              expect(find.byType(ToolPage), findsOneWidget);
+              expect(find.byType(SingleChildScrollView), findsOneWidget);
+              expect(
+                tester
+                    .widget<Material>(
+                      find
+                          .descendant(
+                            of: form.action,
+                            matching: find.byType(Material),
+                          )
+                          .first,
+                    )
+                    .color,
+                Theme.of(tester.element(form.action)).colorScheme.primary,
+              );
+              expect(
+                tester.getTopLeft(form.first).dx,
+                tester.getTopLeft(leading).dx,
+                reason: 'the content starts under the bar\'s first glyph',
+              );
+            } else {
+              expectToolPage(tester, submit: form.action, first: form.first);
+            }
           },
         );
       }
@@ -432,5 +483,49 @@ void main() {
         );
       },
     );
+  });
+
+  group('type periodic', () {
+    Future<void> pumpPage(WidgetTester tester) => pumpLook(
+      tester,
+      MaterialApp(
+        theme: ChimeraTheme.light(),
+        home: const TypePeriodicPage(
+          catalog: _catalog,
+          localeTag: 'en',
+          serviceFactory: TypePeriodicService.new,
+        ),
+      ),
+    );
+
+    testWidgets(
+      'GivenThePage_WhenDrawn_ThenItsHomeButtonIsStillTheBarsLeading',
+      (tester) async {
+        await pumpPage(tester);
+        final leading = tester.widget<AppBar>(find.byType(AppBar)).leading;
+
+        expect(leading, isA<IconButton>());
+        expect((leading! as IconButton).tooltip, 'Chimera');
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byIcon(Icons.home),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('GivenThePage_WhenDrawn_ThenStopStandsApartUnderStart', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      expect(
+        tester.getTopLeft(_key('type-periodic-stop')).dy -
+            tester.getBottomLeft(_key('type-periodic-start')).dy,
+        BifrostSpace.s8,
+      );
+    });
   });
 }

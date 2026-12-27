@@ -19,7 +19,6 @@ void main() {
   /// nothing as the pages move.
   const allowed = <String, String>{
     // Task 8: the generators, the native forms and the update page.
-    'lib/type_periodic_page.dart': 'Task 8',
     'lib/update_page.dart': 'Task 8',
   };
 
