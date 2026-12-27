@@ -307,6 +307,7 @@ final class _PasswordPageState extends State<PasswordPage> {
     required ValueChanged<bool> onChanged,
   }) => SwitchListTile(
     key: Key('password-$key'),
+    contentPadding: EdgeInsets.zero,
     title: Text(_label(key)),
     value: value,
     onChanged: onChanged,

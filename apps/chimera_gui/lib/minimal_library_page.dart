@@ -152,6 +152,7 @@ class _MinimalLibraryPageState extends State<MinimalLibraryPage> {
           ],
           SwitchListTile(
             key: const Key('dotnet-minimal-json-mode'),
+            contentPadding: EdgeInsets.zero,
             title: Text(message('dotnetMinimal.jsonMode')),
             value: _jsonMode,
             onChanged: !enabled

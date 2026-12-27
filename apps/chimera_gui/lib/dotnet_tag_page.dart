@@ -75,6 +75,7 @@ final class _DotnetTagPageState extends State<DotnetTagPage> {
         const SizedBox(height: BifrostSpace.s12),
         SwitchListTile(
           key: const Key('dotnet-tag-push'),
+          contentPadding: EdgeInsets.zero,
           value: _push,
           onChanged: _busy ? null : (value) => setState(() => _push = value),
           title: Text(_message('dotnetTag.push')),

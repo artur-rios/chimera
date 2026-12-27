@@ -82,6 +82,7 @@ final class _DotnetProjectPageState extends State<DotnetProjectPage> {
         const SizedBox(height: BifrostSpace.s12),
         SwitchListTile(
           key: const Key('dotnet-project-nuget'),
+          contentPadding: EdgeInsets.zero,
           value: _nuget,
           onChanged: _busy
               ? null

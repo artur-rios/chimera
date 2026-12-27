@@ -151,6 +151,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
           ),
           const SizedBox(height: BifrostSpace.s8),
           CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(text('dotnet.noRestore')),
             value: _noRestore,
             onChanged: !supported || running
