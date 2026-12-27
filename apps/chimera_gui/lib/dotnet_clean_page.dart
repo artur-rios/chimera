@@ -72,28 +72,28 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
     final preview = _preview;
     final service = _service;
     if (preview == null || service == null || _busy) return;
-    final approved = await showDialog<bool>(
+    // Bifrost's confirmation: a centred dialog from a medium window up, a
+    // bottom sheet in a compact one, its body scrolling between the title
+    // and the actions (ruling C33).
+    final approved = await showBifrostDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_message('confirm')),
-        content: SingleChildScrollView(
-          child: SelectableText(
-            '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('dotnet-clean-cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_message('cancel')),
-          ),
-          FilledButton(
-            key: const Key('dotnet-clean-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(_message('confirm')),
-          ),
-        ],
+      size: BifrostDialogSize.confirmation,
+      title: _message('confirm'),
+      content: (context) => SelectableText(
+        '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
       ),
+      actions: (context) => [
+        TextButton(
+          key: const Key('dotnet-clean-cancel'),
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(_message('cancel')),
+        ),
+        FilledButton(
+          key: const Key('dotnet-clean-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(_message('confirm')),
+        ),
+      ],
     );
     if (approved != true || !mounted || !identical(preview, _preview)) return;
     setState(() {

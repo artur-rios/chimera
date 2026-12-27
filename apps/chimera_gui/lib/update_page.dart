@@ -77,37 +77,37 @@ final class _UpdatePageState extends State<UpdatePage> {
     final applier = widget.applier;
     if (release == null || applier == null) return;
 
-    final approved = await showDialog<bool>(
+    // Bifrost's confirmation: a centred dialog from a medium window up, a
+    // bottom sheet in a compact one, its body scrolling between the title
+    // and the actions (ruling C33).
+    final approved = await showBifrostDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          widget.catalog
-              .lookup(widget.localeTag, 'update.applyConfirmTitle')
-              .replaceAll('{version}', release.releaseVersion.toString()),
-        ),
-        content: Text(
-          widget.catalog
-              .lookup(widget.localeTag, 'update.applyConfirmMessage')
-              .replaceAll('{package}', release.packageType.name)
-              .replaceAll('{checksum}', release.checksum),
-        ),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('update-apply-cancel'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(
-              widget.catalog.lookup(widget.localeTag, 'update.applyCancel'),
-            ),
-          ),
-          FilledButton(
-            key: const Key('update-apply-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(
-              widget.catalog.lookup(widget.localeTag, 'update.applyAction'),
-            ),
-          ),
-        ],
+      size: BifrostDialogSize.confirmation,
+      title: widget.catalog
+          .lookup(widget.localeTag, 'update.applyConfirmTitle')
+          .replaceAll('{version}', release.releaseVersion.toString()),
+      content: (context) => Text(
+        widget.catalog
+            .lookup(widget.localeTag, 'update.applyConfirmMessage')
+            .replaceAll('{package}', release.packageType.name)
+            .replaceAll('{checksum}', release.checksum),
       ),
+      actions: (context) => <Widget>[
+        TextButton(
+          key: const Key('update-apply-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            widget.catalog.lookup(widget.localeTag, 'update.applyCancel'),
+          ),
+        ),
+        FilledButton(
+          key: const Key('update-apply-confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            widget.catalog.lookup(widget.localeTag, 'update.applyAction'),
+          ),
+        ),
+      ],
     );
     if (approved != true || !mounted) return;
 

@@ -5,6 +5,31 @@ import 'package:material_ui/material_ui.dart';
 
 import 'page_look.dart';
 
+/// The button the primary focus is in, by its Key, or null.
+Key? focusedButton() {
+  Key? key;
+  FocusManager.instance.primaryFocus?.context?.visitAncestorElements((element) {
+    if (element.widget case ButtonStyleButton(key: final found)) {
+      key = found;
+      return false;
+    }
+    return true;
+  });
+  return key;
+}
+
+/// Brings the keyboard focus to [opener] with Tab, as a keyboard user
+/// reaches it, so that a confirmation it opens hands the focus back to it.
+Future<void> focusOpener(WidgetTester tester, Key opener) async {
+  await tester.ensureVisible(find.byKey(opener));
+  await tester.pumpAndSettle();
+  for (var tab = 0; tab < 40 && focusedButton() != opener; tab++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  expect(focusedButton(), opener, reason: 'Tab reaches the opener');
+}
+
 /// What a confirmation dialog of Chimera's does, pinned as it was before the
 /// redesign (plan Task 8, Step 1), so that a change of how it is shown keeps
 /// it: at a wide window and at a phone's.
@@ -31,33 +56,8 @@ void pinConfirmation({
     'Phone': Size(360, 760),
   };
 
-  /// The button the primary focus is in, by its Key, or null.
-  Key? focusedButton() {
-    Key? key;
-    FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
-      element,
-    ) {
-      if (element.widget case ButtonStyleButton(key: final found)) {
-        key = found;
-        return false;
-      }
-      return true;
-    });
-    return key;
-  }
-
   Future<void> open(WidgetTester tester) async {
     await tapInView(tester, find.byKey(opener));
-  }
-
-  Future<void> focusOpener(WidgetTester tester) async {
-    await tester.ensureVisible(find.byKey(opener));
-    await tester.pumpAndSettle();
-    for (var tab = 0; tab < 40 && focusedButton() != opener; tab++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-    }
-    expect(focusedButton(), opener, reason: 'Tab reaches the opener');
   }
 
   /// The labels of the nodes that scope and name a route, from [target]'s
@@ -153,7 +153,7 @@ void pinConfirmation({
         'GivenThe${window}Window_WhenTheConfirmationIsLeftByEscape_ThenNothingIsDoneAndFocusReturnsToTheOpener',
         (tester) async {
           await pump(tester, size);
-          await focusOpener(tester);
+          await focusOpener(tester, opener);
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
           expect(find.byKey(confirm), findsOneWidget);
@@ -187,7 +187,7 @@ void pinConfirmation({
         'GivenThe${window}Window_WhenCancelIsChosen_ThenNothingIsDoneAndFocusReturnsToTheOpener',
         (tester) async {
           await pump(tester, size);
-          await focusOpener(tester);
+          await focusOpener(tester, opener);
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
 
@@ -211,10 +211,19 @@ void pinConfirmation({
             await pump(tester, size);
             await open(tester);
 
-            final alert = MaterialLocalizations.of(
+            final labels = MaterialLocalizations.of(
               tester.element(find.byKey(confirm)),
-            ).alertDialogLabel;
-            expect(namedRoutes(tester, find.byKey(confirm)), [alert]);
+            );
+            // Ruling C33: below 600 px the confirmation is Bifrost's bottom
+            // sheet, whose route Material names "Dialog" (its label for a
+            // modal sheet, as every app on Bifrost gives) where the centred
+            // dialog says "Alert". The one pin the move changes.
+            expect(namedRoutes(tester, find.byKey(confirm)), [
+              if (window == 'Phone')
+                labels.dialogLabel
+              else
+                labels.alertDialogLabel,
+            ]);
           } finally {
             handle.dispose();
           }
