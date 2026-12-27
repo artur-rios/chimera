@@ -6,12 +6,15 @@ import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/app.dart';
 import 'package:chimera_gui/home_frame.dart';
+import 'package:chimera_gui/look.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_platform/chimera_platform.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../support/page_look.dart';
 
 /// Home: its heading, its 52 tool buttons in a grid, its two preference
 /// panels (plan `docs/superpowers/plans/2026-12-26-bifrost-redesign.md`,
@@ -657,6 +660,93 @@ void main() {
           reason: 'the status did not grow: the test proves nothing',
         );
         expectTogether();
+      },
+    );
+  }
+
+  // A choice the store could not keep is a warning ("… is active for this
+  // session, but the preference was not saved."); "saving" and "saved" stay
+  // plain. The line wraps the status's own live region, which keeps its key,
+  // its text and its node, and adds nothing a screen reader or Tab reaches.
+  for (final (key, selector, choice, status) in [
+    (PreferenceKey.theme, 'theme-selector', 'Dark', 'theme-status'),
+    (
+      PreferenceKey.language,
+      'language-selector',
+      'Brazilian Portuguese',
+      'language-status',
+    ),
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'Given${brightness.name}PlatformAndAFailingStore_WhenThe${key.name}IsChosen_ThenSavingIsPlainAndNotSavedIsAWarningLine',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          try {
+            final gateway = _PendingPreferenceGateway(key);
+            await pumpHome(tester, platform: brightness, gateway: gateway);
+            final segment = find.descendant(
+              of: find.byKey(Key(selector)),
+              matching: find.text(choice),
+            );
+            await tester.ensureVisible(segment);
+            await tester.pumpAndSettle();
+            await tester.tap(segment);
+            await tester.pumpAndSettle();
+            final line = find.byKey(Key(status));
+            Finder warning() =>
+                find.ancestor(of: line, matching: find.byType(WarningLine));
+
+            expect(line, findsOneWidget);
+            expect(warning(), findsNothing, reason: 'saving');
+
+            gateway.fail();
+            await tester.pumpAndSettle();
+            final words = find.descendant(
+              of: line,
+              matching: find.byType(Text),
+            );
+
+            expect(warning(), findsOneWidget, reason: 'not saved');
+            expectWarningLine(tester, words);
+            expect(
+              tester.getSemantics(line).label,
+              tester.widget<Text>(words).data,
+              reason: 'the live region still reads the whole status',
+            );
+            expect(
+              find.descendant(of: warning(), matching: find.byType(Focus)),
+              findsNothing,
+              reason: 'the line adds nothing Tab reaches',
+            );
+          } finally {
+            handle.dispose();
+          }
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenAWorkingStore_WhenThe${key.name}IsChosen_ThenSavedStaysPlain',
+      (tester) async {
+        await pumpHome(tester);
+        final segment = find.descendant(
+          of: find.byKey(Key(selector)),
+          matching: find.text(choice),
+        );
+        await tester.ensureVisible(segment);
+        await tester.pumpAndSettle();
+        await tester.tap(segment);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(Key(status)), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byKey(Key(status)),
+            matching: find.byType(WarningLine),
+          ),
+          findsNothing,
+        );
       },
     );
   }

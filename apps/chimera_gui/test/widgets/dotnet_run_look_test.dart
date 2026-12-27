@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/chimera_theme.dart';
@@ -25,12 +27,20 @@ final class _RunPage {
     required this.first,
     required this.inputs,
     required this.output,
+    required this.status,
     required this.unsupported,
     this.paths,
   });
 
-  /// The page, [supported] or not, its run failing with [_compilerLine].
-  final Widget Function({required bool supported}) page;
+  /// The page, [supported] or not, its run printing [_compilerLine] and then
+  /// failing, or succeeding when [succeeds]; with a [gate], the run waits
+  /// for it before it ends.
+  final Widget Function({
+    required bool supported,
+    bool succeeds,
+    Future<void>? gate,
+  })
+  page;
 
   /// The run's button.
   final String action;
@@ -43,6 +53,9 @@ final class _RunPage {
 
   /// The console output.
   final String output;
+
+  /// The run's status line.
+  final String status;
 
   /// The report paths, when the page shows them.
   final String? paths;
@@ -59,12 +72,22 @@ void main() {
 
   final pages = <String, _RunPage>{
     'build': _RunPage(
-      page: ({required supported}) => DotnetBuildPage(
+      page: ({required supported, succeeds = false, gate}) => DotnetBuildPage(
         catalog: catalog,
         localeTag: 'en',
         supported: supported,
         builder: (request, {cancellation, onDiagnostic}) async {
           onDiagnostic?.call(_compilerLine);
+          await gate;
+          if (succeeds) {
+            return const ChimeraSuccess<DotnetBuildOutput>(
+              DotnetBuildOutput(
+                solution: '/work/src/Chimera.sln',
+                configurations: ['Debug', 'Release'],
+                diagnostics: '',
+              ),
+            );
+          }
           return const ChimeraFailure<DotnetBuildOutput>(
             kind: FailureKind.processing,
             code: 'dotnet.command-failed',
@@ -77,15 +100,27 @@ void main() {
       first: 'dotnet-source',
       inputs: ['dotnet-source', 'dotnet-solution', 'dotnet-configuration'],
       output: 'dotnet-diagnostics',
+      status: 'dotnet-status',
       unsupported: 'error.dotnet.unsupported',
     ),
     'test': _RunPage(
-      page: ({required supported}) => DotnetTestPage(
+      page: ({required supported, succeeds = false, gate}) => DotnetTestPage(
         catalog: catalog,
         localeTag: 'en',
         supported: supported,
         tester: (request, {cancellation, onDiagnostic}) async {
           onDiagnostic?.call(_compilerLine);
+          await gate;
+          if (succeeds) {
+            return const ChimeraSuccess<DotnetTestOutput>(
+              DotnetTestOutput(
+                resultsDirectory: '/work/tests/TestResults',
+                reportDirectory: '/work/docs/coverage-report',
+                projectsTested: 1,
+                noTests: false,
+              ),
+            );
+          }
           return const ChimeraFailure<DotnetTestOutput>(
             kind: FailureKind.processing,
             code: 'dotnet.command-failed',
@@ -102,6 +137,7 @@ void main() {
       first: 'dotnet-test-base',
       inputs: ['dotnet-test-base'],
       output: 'dotnet-test-diagnostics',
+      status: 'dotnet-test-status',
       paths: 'dotnet-test-paths',
       unsupported: 'error.dotnet.testUnsupported',
     ),
@@ -113,6 +149,8 @@ void main() {
     Future<void> pumpPage(
       WidgetTester tester, {
       bool supported = true,
+      bool succeeds = false,
+      Future<void>? gate,
       Size size = const Size(768, 1024),
       double textScale = 1,
       Brightness brightness = Brightness.light,
@@ -121,7 +159,7 @@ void main() {
       MaterialApp(
         theme: ChimeraTheme.light(),
         darkTheme: ChimeraTheme.dark(),
-        home: run.page(supported: supported),
+        home: run.page(supported: supported, succeeds: succeeds, gate: gate),
       ),
       size: size,
       textScale: textScale,
@@ -173,6 +211,64 @@ void main() {
             expectMono(tester, control(key));
           }
           expect(find.byType(ResultPanel), findsOneWidget);
+        },
+      );
+
+      for (final brightness in Brightness.values) {
+        testWidgets(
+          'Given${brightness.name}ThemeAndAFailedRun_WhenItEnds_ThenItsStatusIsAFailureLineAroundTheLiveText',
+          (tester) async {
+            await pumpPage(tester, brightness: brightness);
+            await runIt(tester);
+            final status = control(run.status);
+
+            expectFailureLine(tester, status);
+            expect(
+              find.ancestor(
+                of: find.ancestor(
+                  of: status,
+                  matching: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is Semantics &&
+                        widget.properties.liveRegion == true,
+                  ),
+                ),
+                matching: find.byType(FailureLine),
+              ),
+              findsOneWidget,
+              reason: 'the line wraps the live region, which keeps its text',
+            );
+          },
+        );
+      }
+
+      testWidgets(
+        'GivenARunInProgressThenSucceeding_WhenShown_ThenItsStatusStaysPlain',
+        (tester) async {
+          final gate = Completer<void>();
+          await pumpPage(tester, succeeds: true, gate: gate.future);
+          await tester.ensureVisible(control(run.action));
+          await tester.tap(control(run.action));
+          await tester.pump();
+
+          void expectPlain(String state) {
+            expect(control(run.status), findsOneWidget, reason: state);
+            expect(
+              find.ancestor(
+                of: control(run.status),
+                matching: find.byWidgetPredicate(
+                  (widget) => widget is FailureLine || widget is WarningLine,
+                ),
+              ),
+              findsNothing,
+              reason: state,
+            );
+          }
+
+          expectPlain('in progress');
+          gate.complete();
+          await tester.pumpAndSettle();
+          expectPlain('succeeded');
         },
       );
 

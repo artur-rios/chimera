@@ -40,6 +40,7 @@ import 'jwt_create_page.dart';
 import 'jwt_inspect_page.dart';
 import 'language_preferences.dart';
 import 'list_compare_page.dart';
+import 'look.dart';
 import 'lorem_page.dart';
 import 'minimal_library_page.dart';
 import 'number_base_page.dart';
@@ -1262,11 +1263,15 @@ final class _ThemePreferencePanel extends StatelessWidget {
                 ),
                 if (status != null) ...[
                   const SizedBox(height: BifrostSpace.s12),
-                  Semantics(
-                    key: const Key('theme-status'),
-                    liveRegion: true,
-                    container: true,
-                    child: Text(status),
+                  _preferenceStatus(
+                    Semantics(
+                      key: const Key('theme-status'),
+                      liveRegion: true,
+                      container: true,
+                      child: Text(status),
+                    ),
+                    notSaved:
+                        controller.status == ThemePreferenceStatus.notSaved,
                   ),
                 ],
               ],
@@ -1347,11 +1352,15 @@ final class _LanguagePreferencePanel extends StatelessWidget {
                 ),
                 if (status != null) ...[
                   const SizedBox(height: BifrostSpace.s12),
-                  Semantics(
-                    key: const Key('language-status'),
-                    liveRegion: true,
-                    container: true,
-                    child: Text(status),
+                  _preferenceStatus(
+                    Semantics(
+                      key: const Key('language-status'),
+                      liveRegion: true,
+                      container: true,
+                      child: Text(status),
+                    ),
+                    notSaved:
+                        controller.status == LanguagePreferenceStatus.notSaved,
                   ),
                 ],
               ],
@@ -1362,3 +1371,8 @@ final class _LanguagePreferencePanel extends StatelessWidget {
     );
   }
 }
+
+/// A preference's status [line]: "not saved" (the choice holds for this
+/// session only) in a [WarningLine], "saving" and "saved" as they are.
+Widget _preferenceStatus(Widget line, {required bool notSaved}) =>
+    notSaved ? WarningLine(child: line) : line;

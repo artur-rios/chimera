@@ -93,6 +93,12 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
     });
   }
 
+  /// The run's status [line]: a failure's (any status but the run's
+  /// progress and its two successes, each a failure's message key) in a
+  /// [FailureLine], the others as they are.
+  Widget _statusLine(Widget line, {required bool failed}) =>
+      failed ? FailureLine(child: line) : line;
+
   @override
   Widget build(BuildContext context) {
     final supported = widget.supported ?? dotnetBuildSupported;
@@ -137,11 +143,18 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
               child: Text(text('dotnet.cancel')),
             ),
           ],
-          if (_status != null) ...[
+          if (_status case final status?) ...[
             const SizedBox(height: BifrostSpace.s8),
-            Semantics(
-              liveRegion: true,
-              child: Text(text(_status!), key: const Key('dotnet-test-status')),
+            _statusLine(
+              Semantics(
+                liveRegion: true,
+                child: Text(text(status), key: const Key('dotnet-test-status')),
+              ),
+              failed: !const {
+                'dotnet.testing',
+                'dotnet.noTests',
+                'dotnet.testSucceeded',
+              }.contains(status),
             ),
           ],
           // The report's paths and the run's console output: in one panel

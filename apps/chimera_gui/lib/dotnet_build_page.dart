@@ -90,6 +90,12 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     });
   }
 
+  /// The run's status [line]: a failure's (any status but the run's
+  /// progress and its success, each a failure's message key) in a
+  /// [FailureLine], the others as they are.
+  Widget _statusLine(Widget line, {required bool failed}) =>
+      failed ? FailureLine(child: line) : line;
+
   @override
   Widget build(BuildContext context) {
     final supported = widget.supported ?? dotnetBuildSupported;
@@ -170,11 +176,15 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
               child: Text(text('dotnet.cancel')),
             ),
           ],
-          if (_status != null) ...[
+          if (_status case final status?) ...[
             const SizedBox(height: BifrostSpace.s8),
-            Semantics(
-              liveRegion: true,
-              child: Text(text(_status!), key: const Key('dotnet-status')),
+            _statusLine(
+              Semantics(
+                liveRegion: true,
+                child: Text(text(status), key: const Key('dotnet-status')),
+              ),
+              failed:
+                  status != 'dotnet.running' && status != 'dotnet.succeeded',
             ),
           ],
           // The run's console output: in a panel once there is some, and
