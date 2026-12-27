@@ -41,6 +41,9 @@ Versioning and use tags in the form `vX.Y.Z`.
 
 - The title of a page is no longer cut off with an ellipsis in a window as
   narrow as a phone's: a long title takes a second line.
+- The chosen value of a dropdown, such as the configuration of the .NET build
+  page, no longer overflows its field at the largest text size in a window as
+  narrow as 320 pixels: it ends in an ellipsis on one line.
 
 ## [0.1.3] - 2026-11-24
 

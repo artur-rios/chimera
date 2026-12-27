@@ -266,6 +266,9 @@ void main() {
     testWidgets(
       'GivenBoldTextAndAWindowLeavingTheBoldNameALittleLessThanItsWidth_WhenHomeIsDrawn_ThenTheNameIsOnOneLineUnderTheMark',
       (tester) async {
+        // This one guards against over-correcting (the name must still go
+        // under the mark when the bold width does not fit); the old
+        // measurement passes it too, so it is not a test of the old fault.
         await pumpBoldAround(tester, extra: -0.5);
 
         final name = find.descendant(

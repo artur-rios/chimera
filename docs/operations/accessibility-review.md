@@ -840,12 +840,13 @@ automated UC-43 accessibility finding remains open.
 
 This change moves the whole GUI onto the Bifrost design system: the theme, the
 page frame of all 52 tools, the result panels, home, the two confirmations, the
-icons and the window titles. It changes no text, route, flow or semantics node;
-what it adds is a look, one theme choice (System, now the default) and the
-glyphs that mark a failure or a warning besides colour. The entries above
-describe each surface as it was first reviewed; where one of them says the
-theme is light or dark with light as the default (UC-42), this entry supersedes
-it.
+icons and the window titles. It changes no text, route or flow, and no label,
+role or order of a control (four `Card` containers are gone, and a confirmation
+below 600 px is announced "Dialog", as the entry below says); what it adds is a
+look, one theme choice (System, now the default) and the glyphs that mark a
+failure or a warning besides colour. The entries above describe each surface as
+it was first reviewed; where one of them says the theme is light or dark with
+light as the default (UC-42), this entry supersedes it.
 
 ### What was checked, and by what
 
