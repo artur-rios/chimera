@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef JwtInspectOperationService =
     OperationService<JwtInspectOperationRequest, JwtInspectOutput>;
@@ -269,15 +274,14 @@ final class _JwtInspectPageState extends State<JwtInspectPage> {
           onChanged: _sourceChanged,
           decoration: InputDecoration(
             labelText: _label('${field}Label'),
-            border: const OutlineInputBorder(),
             alignLabelWithHint: true,
           ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: BifrostSpace.s8),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: BifrostSpace.s8,
+        runSpacing: BifrostSpace.s8,
         children: <Widget>[
           OutlinedButton.icon(
             key: Key('jwt-inspect-$field-file'),
@@ -297,104 +301,95 @@ final class _JwtInspectPageState extends State<JwtInspectPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _editor(field: 'token', controller: _token, obscure: false),
-                const SizedBox(height: 16),
-                _editor(field: 'key', controller: _key, obscure: true),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  key: const Key('jwt-inspect-submit'),
-                  onPressed: _busy ? null : _inspect,
-                  child: Text(_label('submitAction')),
-                ),
-                if (_error case final error?) ...<Widget>[
-                  const SizedBox(height: 16),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      error,
-                      key: const Key('jwt-inspect-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ],
-                if (_notice case final notice?) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(notice, key: const Key('jwt-inspect-notice')),
-                  ),
-                ],
-                if (_output case final output?) ...<Widget>[
-                  const SizedBox(height: 24),
-                  Focus(
-                    focusNode: _resultFocus,
-                    child: Semantics(
-                      key: const Key('jwt-inspect-result'),
-                      container: true,
-                      focusable: true,
-                      liveRegion: true,
-                      role: SemanticsRole.region,
-                      label: _label('outputLabel'),
-                      value: _label('resultSuccess'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          Text(_label('headerLabel')),
-                          SelectableText(jsonEncode(output.header)),
-                          const SizedBox(height: 12),
-                          Text(_label('claimsLabel')),
-                          SelectableText(
-                            jsonEncode(output.claims),
-                            key: const Key('jwt-inspect-output'),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(_label('verificationLabel')),
-                          Text(_verificationLabel(output.verification)),
-                          if (output.verification ==
-                              JwtVerificationStatus.failed) ...<Widget>[
-                            const SizedBox(height: 8),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                _label('untrustedWarning'),
-                                key: const Key('jwt-inspect-untrusted'),
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('jwt-inspect-copy'),
-                    onPressed: _busy ? null : _copy,
-                    icon: const Icon(Icons.copy),
-                    label: Text(_label('copyAction')),
-                  ),
-                ],
-              ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _editor(field: 'token', controller: _token, obscure: false),
+        const SizedBox(height: BifrostSpace.s16),
+        _editor(field: 'key', controller: _key, obscure: true),
+        const SizedBox(height: BifrostSpace.s16),
+        ElevatedButton(
+          key: const Key('jwt-inspect-submit'),
+          style: primaryActionStyle(context),
+          onPressed: _busy ? null : _inspect,
+          child: Text(_label('submitAction')),
+        ),
+        if (_error case final error?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s16),
+          FailureLine(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(error, key: const Key('jwt-inspect-error')),
             ),
           ),
-        ),
-      ),
+        ],
+        if (_notice case final notice?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s12),
+          Semantics(
+            liveRegion: true,
+            child: Text(notice, key: const Key('jwt-inspect-notice')),
+          ),
+        ],
+        if (_output case final output?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s24),
+          Focus(
+            focusNode: _resultFocus,
+            child: Semantics(
+              key: const Key('jwt-inspect-result'),
+              container: true,
+              focusable: true,
+              liveRegion: true,
+              role: SemanticsRole.region,
+              label: _label('outputLabel'),
+              value: _label('resultSuccess'),
+              child: ResultPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(_label('headerLabel')),
+                    SelectableText(
+                      jsonEncode(output.header),
+                      style: monoOf(context),
+                    ),
+                    const SizedBox(height: BifrostSpace.s12),
+                    Text(_label('claimsLabel')),
+                    SelectableText(
+                      jsonEncode(output.claims),
+                      key: const Key('jwt-inspect-output'),
+                      style: monoOf(context),
+                    ),
+                    const SizedBox(height: BifrostSpace.s12),
+                    Text(_label('verificationLabel')),
+                    Text(_verificationLabel(output.verification)),
+                    if (output.verification ==
+                        JwtVerificationStatus.failed) ...<Widget>[
+                      const SizedBox(height: BifrostSpace.s8),
+                      WarningLine(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _label('untrustedWarning'),
+                            key: const Key('jwt-inspect-untrusted'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('jwt-inspect-copy'),
+            onPressed: _busy ? null : _copy,
+            icon: const Icon(Icons.copy),
+            label: Text(_label('copyAction')),
+          ),
+        ],
+      ],
     ),
   );
 }

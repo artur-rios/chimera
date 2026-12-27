@@ -25,8 +25,6 @@ void main() {
     'lib/certificate_inspect_page.dart': 'Task 6',
     'lib/cipher_decode_page.dart': 'Task 6',
     'lib/cipher_encode_page.dart': 'Task 6',
-    'lib/jwt_create_page.dart': 'Task 6',
-    'lib/jwt_inspect_page.dart': 'Task 6',
     'lib/qr_decode_page.dart': 'Task 6',
     'lib/qr_encode_page.dart': 'Task 6',
     // Task 7: data, text and the compare pages.
