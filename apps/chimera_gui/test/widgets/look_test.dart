@@ -284,7 +284,7 @@ void main() {
     }
   });
 
-  group('FailureLine, WarningLine and MutedLine', () {
+  group('FailureLine and WarningLine', () {
     const host = Key('host');
 
     Future<void> pumpLine(
