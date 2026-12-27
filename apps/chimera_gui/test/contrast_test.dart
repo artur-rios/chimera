@@ -35,6 +35,7 @@ void main() {
       children: [
         const FailureLine(child: Text('failure', key: Key('page-failure'))),
         const WarningLine(child: Text('warning', key: Key('page-warning'))),
+        const MutedLine(child: Text('muted', key: Key('page-muted'))),
         ResultPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,6 +156,7 @@ void main() {
             graphic,
           ),
           'warning words on the page': (text('page-warning'), page, words),
+          'muted words on the page': (text('page-muted'), page, words),
           'warning words on a result panel': (
             text('panel-warning'),
             panel,

@@ -284,7 +284,7 @@ void main() {
     }
   });
 
-  group('FailureLine and WarningLine', () {
+  group('FailureLine, WarningLine and MutedLine', () {
     const host = Key('host');
 
     Future<void> pumpLine(
@@ -335,6 +335,7 @@ void main() {
       for (final (line, wrap) in <(String, Widget Function(Widget))>[
         ('Failure', (child) => FailureLine(child: child)),
         ('Warning', (child) => WarningLine(child: child)),
+        ('Muted', (child) => MutedLine(child: child)),
       ]) {
         testWidgets(
           'Given${name}Theme${line}Line_WhenSemanticsAreRead_ThenTheyAreTheChildsAlone',
@@ -392,6 +393,19 @@ void main() {
               matching: find.byType(ExcludeSemantics),
             ),
             findsOneWidget,
+          );
+        },
+      );
+      testWidgets(
+        'Given${name}Theme_WhenAMutedLineIsDrawn_ThenItsWordsAreTheMutedColourWithNoGlyph',
+        (tester) async {
+          await pumpLine(tester, theme, (child) => MutedLine(child: child));
+
+          expect(wordsColour(tester), theme.extension<BifrostColors>()!.muted);
+          expect(find.byType(Icon), findsNothing);
+          expect(
+            tester.widget<Text>(find.byKey(const Key('words'))).style,
+            isNull,
           );
         },
       );

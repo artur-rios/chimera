@@ -126,6 +126,23 @@ class WarningLine extends StatelessWidget {
   );
 }
 
+/// An explanation that stands in for what a page cannot do here (a native
+/// tool opened on the web): [child]'s words in the theme's muted colour,
+/// with no glyph, since it reports no failure of the person's.
+///
+/// As [FailureLine], it adds no semantics node: [child] keeps its own.
+class MutedLine extends StatelessWidget {
+  const MutedLine({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: TextStyle(color: BifrostColors.of(context).muted),
+    child: child,
+  );
+}
+
 class _StatusLine extends StatelessWidget {
   const _StatusLine({
     required this.icon,
