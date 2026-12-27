@@ -48,6 +48,12 @@ void main() {
         final box = tester.getRect(
           find.descendant(of: field, matching: find.byType(InputDecorator)),
         );
+        final arrow = tester.getRect(
+          find.descendant(
+            of: field,
+            matching: find.byIcon(Icons.arrow_drop_down),
+          ),
+        );
         final paragraph = paragraphOf(tester, field);
         final drawn = tester.getRect(valueIn(field));
 
@@ -55,7 +61,11 @@ void main() {
         expect(paragraph.didExceedMaxLines, isTrue, reason: 'an ellipsis');
         expect(drawn.top, greaterThanOrEqualTo(box.top));
         expect(drawn.bottom, lessThanOrEqualTo(box.bottom));
-        expect(drawn.right, lessThanOrEqualTo(box.right));
+        expect(
+          drawn.right,
+          lessThanOrEqualTo(arrow.left),
+          reason: 'the value ends before the arrow, not under it',
+        );
         expect(tester.takeException(), isNull);
       },
     );

@@ -27,8 +27,9 @@ final class _LongTitle {
 
 /// Bifrost's page bar wraps a plain `Text` title too wide for one line onto
 /// a second in a compact window (0.3.0): the longest titles of the app are
-/// read whole at 360 px, in both languages, and the form still starts under
-/// the bar. The type-periodic page has a leading home button, which leaves
+/// read whole at 360 px, in both languages, inside the bar (a title that
+/// grew the words past the bar's bottom would be read whole and still be
+/// cut), and the form still starts under the bar. The type-periodic page has a leading home button, which leaves
 /// its title less room.
 ///
 /// The titles are measured in the fonts the app draws them with: the test
@@ -61,7 +62,7 @@ void main() {
       ('pt-BR', 'Portuguese'),
     ]) {
       testWidgets(
-        'Given${name}In${language}At360_WhenOpen_ThenItsTitleIsWholeAndTheFormStartsUnderTheBar',
+        'Given${name}In${language}At360_WhenOpen_ThenItsTitleIsWholeInsideTheBarAndTheFormStartsUnderIt',
         (tester) async {
           await pumpLook(
             tester,
@@ -69,21 +70,25 @@ void main() {
             size: const Size(360, 760),
           );
           final title = catalog.lookup(locale, page.title);
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.descendant(
-              of: find.descendant(
-                of: find.byType(AppBar),
-                matching: find.text(title),
-              ),
-              matching: find.byType(RichText),
-            ),
+          final drawn = find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(title),
           );
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: drawn, matching: find.byType(RichText)),
+          );
+          final bar = tester.getRect(find.byType(AppBar));
+          final words = tester.getRect(drawn);
 
           expect(
             paragraph.didExceedMaxLines,
             isFalse,
             reason: 'the title "$title" is drawn whole',
           );
+          expect(words.top, greaterThanOrEqualTo(bar.top), reason: 'top');
+          expect(words.bottom, lessThanOrEqualTo(bar.bottom), reason: 'bottom');
+          expect(words.left, greaterThanOrEqualTo(bar.left), reason: 'left');
+          expect(words.right, lessThanOrEqualTo(bar.right), reason: 'right');
           expect(
             tester.getTopLeft(page.first).dy,
             greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
