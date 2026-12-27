@@ -21,9 +21,7 @@ void main() {
     // Task 7: data, text and the compare pages.
     'lib/cron_page.dart': 'Task 7',
     'lib/date_page.dart': 'Task 7',
-    'lib/list_compare_page.dart': 'Task 7',
     'lib/number_base_page.dart': 'Task 7',
-    'lib/text_compare_page.dart': 'Task 7',
     // Task 8: the generators, the native forms and the update page.
     'lib/card_page.dart': 'Task 8',
     'lib/dotnet_build_page.dart': 'Task 8',
@@ -41,6 +39,22 @@ void main() {
     'lib/project_template_page.dart': 'Task 8',
     'lib/type_periodic_page.dart': 'Task 8',
     'lib/update_page.dart': 'Task 8',
+  };
+
+  /// A piece a page legitimately keeps of its own, each pattern with the
+  /// number of times the file may match it, and why. Every other pattern
+  /// stays forbidden in the file, and a named one matched another number of
+  /// times is caught as anywhere else.
+  const named = <String, ({String reason, Map<String, int> may})>{
+    'lib/text_compare_page.dart': (
+      reason:
+          'a difference span is filled with its kind\'s container colour '
+          'from the scheme (errorContainer for removed, primaryContainer '
+          'for added, surfaceContainerHighest for unchanged), with its icon '
+          'and words on it: one BoxDecoration, its corner on '
+          'BifrostRadius.field; a result panel is not a span',
+      may: {'a decorated box of its own': 1, 'a radius of its own': 1},
+    ),
   };
 
   /// Files whose names end in `_page.dart` but that are not pages: the
@@ -94,6 +108,23 @@ void main() {
     for (final MapEntry(key: what, value: pattern) in forbidden.entries)
       if (pattern.hasMatch(source)) what,
   ];
+
+  int count(String source, String what) =>
+      forbidden[what]!.allMatches(source).length;
+
+  /// What [source], the page file at [path], builds by hand that its named
+  /// exceptions do not allow: every pattern it is not named for, and a named
+  /// one matched another number of times than pinned.
+  List<String> offences(String path, String source) {
+    final may = named[path]?.may ?? const <String, int>{};
+    return [
+      for (final what in matches(source))
+        if (!may.containsKey(what))
+          '$path: $what'
+        else if (count(source, what) != may[what])
+          '$path: $what ${count(source, what)} times, allowed ${may[what]}',
+    ];
+  }
 
   test('GivenEachHandMadePiece_WhenItIsWritten_ThenAPatternCatchesIt', () {
     const samples = <(String, String)>[
@@ -155,8 +186,7 @@ void main() {
       final all = pages();
       final offenders = [
         for (final MapEntry(key: path, value: source) in all.entries)
-          if (!allowed.containsKey(path))
-            for (final what in matches(source)) '$path: $what',
+          if (!allowed.containsKey(path)) ...offences(path, source),
       ];
 
       expect(all, contains('lib/url_encode_page.dart'));
@@ -172,6 +202,51 @@ void main() {
       );
     },
   );
+
+  test('GivenANamedException_WhenASecondUseOrAnotherPieceIsWritten_ThenTheScanCatchesIt', () {
+    const path = 'lib/text_compare_page.dart';
+    const one =
+        'BoxDecoration(color: fill, '
+        'borderRadius: BorderRadius.circular(BifrostRadius.field))';
+
+    expect(offences(path, one), isEmpty);
+    expect(offences(path, '$one; $one'), [
+      '$path: a radius of its own 2 times, allowed 1',
+      '$path: a decorated box of its own 2 times, allowed 1',
+    ]);
+    expect(offences(path, '$one; TextStyle(color: c)'), [
+      '$path: a text style of its own',
+    ]);
+    expect(offences('lib/list_compare_page.dart', one), [
+      'lib/list_compare_page.dart: a radius of its own',
+      'lib/list_compare_page.dart: a decorated box of its own',
+    ]);
+  });
+
+  test('GivenTheNamedExceptions_WhenScanned_ThenEachIsStillUsedAsNamed', () {
+    // The complement: an exception no longer used, or used another number
+    // of times than pinned, is an allowance the next change could use
+    // unnoticed. Take it out, or pin the new count.
+    final all = pages();
+
+    expect(
+      [
+        for (final MapEntry(key: path, value: (reason: _, :may))
+            in named.entries)
+          if (!all.containsKey(path))
+            '$path: no such page file'
+          else if (allowed.containsKey(path))
+            '$path: also on the list of pages still to move'
+          else
+            for (final MapEntry(key: what, value: times) in may.entries)
+              if (count(all[path]!, what) != times)
+                '$path: $what ${count(all[path]!, what)} times',
+      ],
+      isEmpty,
+      reason: 'these exceptions are no longer used as named',
+    );
+    expect(named.keys, ['lib/text_compare_page.dart']);
+  });
 
   test(
     'GivenTheNamedFiles_WhenScanned_ThenEachStillExistsAndBuildsAPieceByHand',

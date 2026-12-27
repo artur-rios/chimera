@@ -3580,6 +3580,7 @@ void main() {
         find.byKey(const Key('text-compare-right-input')),
         right,
       );
+      await tester.ensureVisible(find.byKey(const Key('text-compare-submit')));
       await tester.tap(find.byKey(const Key('text-compare-submit')));
       await tester.pumpAndSettle();
 

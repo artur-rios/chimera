@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef ListCompareFilePicker = Future<String?> Function();
 typedef ListCompareFileSaver = Future<bool> Function(
@@ -300,14 +305,13 @@ final class _ListComparePageState extends State<ListComparePage> {
         },
         decoration: InputDecoration(
           labelText: _message('listCompare.${side}InputLabel'),
-          border: const OutlineInputBorder(),
           alignLabelWithHint: true,
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: BifrostSpace.s8),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: BifrostSpace.s8,
+        runSpacing: BifrostSpace.s8,
         children: <Widget>[
           OutlinedButton.icon(
             key: Key('list-compare-$side-file'),
@@ -337,10 +341,7 @@ final class _ListComparePageState extends State<ListComparePage> {
     key: key,
     initialValue: value,
     isExpanded: true,
-    decoration: InputDecoration(
-      labelText: _message(labelKey),
-      border: const OutlineInputBorder(),
-    ),
+    decoration: InputDecoration(labelText: _message(labelKey)),
     items: values
         .map(
           (item) => DropdownMenuItem<String>(
@@ -366,12 +367,7 @@ final class _ListComparePageState extends State<ListComparePage> {
       role: SemanticsRole.region,
       label: _message(labelKey),
       value: '$count\n${values.join('\n')}',
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(color: Theme.of(context).colorScheme.outline),
-          borderRadius: BorderRadius.circular(8),
-        ),
+      child: ResultPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -379,10 +375,14 @@ final class _ListComparePageState extends State<ListComparePage> {
               _message(labelKey),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: BifrostSpace.s4),
             Text(count, key: Key('list-compare-$name-count')),
-            const SizedBox(height: 8),
-            SelectableText(values.join('\n'), key: Key('list-compare-$name')),
+            const SizedBox(height: BifrostSpace.s8),
+            SelectableText(
+              values.join('\n'),
+              key: Key('list-compare-$name'),
+              style: monoOf(context),
+            ),
           ],
         ),
       ),
@@ -391,173 +391,165 @@ final class _ListComparePageState extends State<ListComparePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('listCompare.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 720;
-                  final left = _inputPanel(
-                    side: 'left',
-                    controller: _leftController,
-                    loadFile: _loadLeftFile,
-                    paste: _pasteLeft,
-                  );
-                  final right = _inputPanel(
-                    side: 'right',
-                    controller: _rightController,
-                    loadFile: _loadRightFile,
-                    paste: _pasteRight,
-                  );
-                  final selectors = <Widget>[
-                    _selector(
-                      key: const Key('list-compare-case'),
-                      value: _caseMode,
-                      labelKey: 'listCompare.caseLabel',
-                      values: ListComparator.supportedCaseModes,
-                      onChanged: _selectCase,
-                      itemPrefix: 'listCompare.case',
-                    ),
-                    _selector(
-                      key: const Key('list-compare-whitespace'),
-                      value: _whitespaceMode,
-                      labelKey: 'listCompare.whitespaceLabel',
-                      values: ListComparator.supportedWhitespaceModes,
-                      onChanged: _selectWhitespace,
-                      itemPrefix: 'listCompare.whitespace',
-                    ),
-                    _selector(
-                      key: const Key('list-compare-duplicates'),
-                      value: _duplicateMode,
-                      labelKey: 'listCompare.duplicateLabel',
-                      values: ListComparator.supportedDuplicateModes,
-                      onChanged: _selectDuplicates,
-                      itemPrefix: 'listCompare.duplicate',
-                    ),
-                  ];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      if (wide)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Expanded(child: left),
-                            const SizedBox(width: 16),
-                            Expanded(child: right),
-                          ],
-                        )
-                      else ...<Widget>[left, const SizedBox(height: 16), right],
-                      const SizedBox(height: 16),
-                      if (wide)
-                        Row(
-                          children: <Widget>[
-                            for (
-                              var index = 0;
-                              index < selectors.length;
-                              index++
-                            ) ...<Widget>[
-                              if (index > 0) const SizedBox(width: 12),
-                              Expanded(child: selectors[index]),
-                            ],
-                          ],
-                        )
-                      else
-                        ...selectors.expand(
-                          (selector) => <Widget>[
-                            selector,
-                            const SizedBox(height: 8),
-                          ],
-                        ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(
-                        key: const Key('list-compare-submit'),
-                        onPressed: _isRunning ? null : _submit,
-                        child: Text(_message('listCompare.submitAction')),
-                      ),
-                      if (_error case final error?) ...<Widget>[
-                        const SizedBox(height: 24),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error,
-                            key: const Key('list-compare-error'),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (_notice case final notice?) ...<Widget>[
-                        const SizedBox(height: 16),
-                        Semantics(liveRegion: true, child: Text(notice)),
-                      ],
-                      if (_output case final output?) ...<Widget>[
-                        const SizedBox(height: 24),
-                        _resultSection(
-                          name: 'left-only',
-                          labelKey: 'listCompare.leftOnlyLabel',
-                          values: output.leftOnly,
-                        ),
-                        const SizedBox(height: 12),
-                        _resultSection(
-                          name: 'right-only',
-                          labelKey: 'listCompare.rightOnlyLabel',
-                          values: output.rightOnly,
-                        ),
-                        const SizedBox(height: 12),
-                        _resultSection(
-                          name: 'intersection',
-                          labelKey: 'listCompare.intersectionLabel',
-                          values: output.intersection,
-                        ),
-                        const SizedBox(height: 12),
-                        Semantics(
-                          liveRegion: true,
-                          label: _message('listCompare.equalLabel'),
-                          value: _message(
-                            output.equal
-                                ? 'listCompare.yesValue'
-                                : 'listCompare.noValue',
-                          ),
-                          child: Text(
-                            '${_message('listCompare.equalLabel')}: '
-                            '${_message(output.equal ? 'listCompare.yesValue' : 'listCompare.noValue')}',
-                            key: const Key('list-compare-equal'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: <Widget>[
-                            OutlinedButton.icon(
-                              key: const Key('list-compare-copy'),
-                              onPressed: _isRunning ? null : _copy,
-                              icon: const Icon(Icons.copy),
-                              label: Text(_message('listCompare.copyAction')),
-                            ),
-                            OutlinedButton.icon(
-                              key: const Key('list-compare-save'),
-                              onPressed: _isRunning ? null : _save,
-                              icon: const Icon(Icons.save_alt),
-                              label: Text(_message('listCompare.saveAction')),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
+    return ToolPage(
+      title: _message('listCompare.pageTitle'),
+      maxWidth: 960,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 720;
+          final left = _inputPanel(
+            side: 'left',
+            controller: _leftController,
+            loadFile: _loadLeftFile,
+            paste: _pasteLeft,
+          );
+          final right = _inputPanel(
+            side: 'right',
+            controller: _rightController,
+            loadFile: _loadRightFile,
+            paste: _pasteRight,
+          );
+          final selectors = <Widget>[
+            _selector(
+              key: const Key('list-compare-case'),
+              value: _caseMode,
+              labelKey: 'listCompare.caseLabel',
+              values: ListComparator.supportedCaseModes,
+              onChanged: _selectCase,
+              itemPrefix: 'listCompare.case',
             ),
-          ),
-        ),
+            _selector(
+              key: const Key('list-compare-whitespace'),
+              value: _whitespaceMode,
+              labelKey: 'listCompare.whitespaceLabel',
+              values: ListComparator.supportedWhitespaceModes,
+              onChanged: _selectWhitespace,
+              itemPrefix: 'listCompare.whitespace',
+            ),
+            _selector(
+              key: const Key('list-compare-duplicates'),
+              value: _duplicateMode,
+              labelKey: 'listCompare.duplicateLabel',
+              values: ListComparator.supportedDuplicateModes,
+              onChanged: _selectDuplicates,
+              itemPrefix: 'listCompare.duplicate',
+            ),
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: left),
+                    const SizedBox(width: BifrostSpace.s16),
+                    Expanded(child: right),
+                  ],
+                )
+              else ...<Widget>[
+                left,
+                const SizedBox(height: BifrostSpace.s16),
+                right,
+              ],
+              const SizedBox(height: BifrostSpace.s16),
+              if (wide)
+                Row(
+                  children: <Widget>[
+                    for (
+                      var index = 0;
+                      index < selectors.length;
+                      index++
+                    ) ...<Widget>[
+                      if (index > 0) const SizedBox(width: BifrostSpace.s12),
+                      Expanded(child: selectors[index]),
+                    ],
+                  ],
+                )
+              else
+                ...selectors.expand(
+                  (selector) => <Widget>[
+                    selector,
+                    const SizedBox(height: BifrostSpace.s8),
+                  ],
+                ),
+              const SizedBox(height: BifrostSpace.s8),
+              ElevatedButton(
+                key: const Key('list-compare-submit'),
+                style: primaryActionStyle(context),
+                onPressed: _isRunning ? null : _submit,
+                child: Text(_message('listCompare.submitAction')),
+              ),
+              if (_error case final error?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s24),
+                FailureLine(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(error, key: const Key('list-compare-error')),
+                  ),
+                ),
+              ],
+              if (_notice case final notice?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s16),
+                Semantics(liveRegion: true, child: Text(notice)),
+              ],
+              if (_output case final output?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s24),
+                _resultSection(
+                  name: 'left-only',
+                  labelKey: 'listCompare.leftOnlyLabel',
+                  values: output.leftOnly,
+                ),
+                const SizedBox(height: BifrostSpace.s12),
+                _resultSection(
+                  name: 'right-only',
+                  labelKey: 'listCompare.rightOnlyLabel',
+                  values: output.rightOnly,
+                ),
+                const SizedBox(height: BifrostSpace.s12),
+                _resultSection(
+                  name: 'intersection',
+                  labelKey: 'listCompare.intersectionLabel',
+                  values: output.intersection,
+                ),
+                const SizedBox(height: BifrostSpace.s12),
+                Semantics(
+                  liveRegion: true,
+                  label: _message('listCompare.equalLabel'),
+                  value: _message(
+                    output.equal
+                        ? 'listCompare.yesValue'
+                        : 'listCompare.noValue',
+                  ),
+                  child: Text(
+                    '${_message('listCompare.equalLabel')}: '
+                    '${_message(output.equal ? 'listCompare.yesValue' : 'listCompare.noValue')}',
+                    key: const Key('list-compare-equal'),
+                  ),
+                ),
+                const SizedBox(height: BifrostSpace.s8),
+                Wrap(
+                  spacing: BifrostSpace.s8,
+                  runSpacing: BifrostSpace.s8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const Key('list-compare-copy'),
+                      onPressed: _isRunning ? null : _copy,
+                      icon: const Icon(Icons.copy),
+                      label: Text(_message('listCompare.copyAction')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('list-compare-save'),
+                      onPressed: _isRunning ? null : _save,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(_message('listCompare.saveAction')),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
