@@ -1,8 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'scaffold_runtime.dart';
+import 'tool_page.dart';
 
 final class ProjectTemplatePage extends StatefulWidget {
   const ProjectTemplatePage({super.key, this.localeTag = 'en', this.service});
@@ -47,45 +49,35 @@ final class _ProjectTemplatePageState extends State<ProjectTemplatePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('scaffold.title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(_message('scaffold.description')),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('scaffold-destination'),
-                controller: _destination,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: _message('scaffold.destination'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('scaffold-create'),
-                onPressed: _busy ? null : _create,
-                child: Text(
-                  _message(_busy ? 'scaffold.working' : 'scaffold.create'),
-                ),
-              ),
-              if (_result != null) ...[
-                const SizedBox(height: 16),
-                Semantics(
-                  liveRegion: true,
-                  child: SelectionArea(child: Text(_result!)),
-                ),
-              ],
-            ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _message('scaffold.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_message('scaffold.description')),
+        const SizedBox(height: BifrostSpace.s16),
+        TextField(
+          key: const Key('scaffold-destination'),
+          controller: _destination,
+          enabled: !_busy,
+          decoration: InputDecoration(
+            labelText: _message('scaffold.destination'),
           ),
         ),
-      ),
+        const SizedBox(height: BifrostSpace.s16),
+        FilledButton(
+          key: const Key('scaffold-create'),
+          onPressed: _busy ? null : _create,
+          child: Text(_message(_busy ? 'scaffold.working' : 'scaffold.create')),
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: BifrostSpace.s16),
+          Semantics(
+            liveRegion: true,
+            child: SelectionArea(child: Text(_result!)),
+          ),
+        ],
+      ],
     ),
   );
 }

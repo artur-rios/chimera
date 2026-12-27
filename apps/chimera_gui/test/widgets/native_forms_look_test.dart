@@ -5,8 +5,12 @@ import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/chimera_theme.dart';
 import 'package:chimera_gui/dotnet_bump_page.dart';
 import 'package:chimera_gui/dotnet_clean_page.dart';
+import 'package:chimera_gui/dotnet_library_page.dart';
+import 'package:chimera_gui/dotnet_project_page.dart';
 import 'package:chimera_gui/dotnet_tag_page.dart';
 import 'package:chimera_gui/look.dart';
+import 'package:chimera_gui/minimal_library_page.dart';
+import 'package:chimera_gui/project_template_page.dart';
 import 'package:chimera_gui/result_panel.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,7 +118,7 @@ final class _TagService implements DotnetTagOperationService {
 }
 
 /// The refusal's words, as a page shows them.
-Finder _refused() => find.text(_catalog.lookup('en', _refusal));
+Finder _refused() => find.textContaining(_catalog.lookup('en', _refusal));
 
 /// The native forms drawn from the shared pieces (plan Task 8): what their
 /// behaviour tests do not pin.
@@ -169,6 +173,76 @@ void main() {
         'remote': _key('dotnet-tag-remote'),
       },
       showResult: (tester) => tapInView(tester, _key('dotnet-tag-create')),
+      result: _refused(),
+    ),
+    'dotnet library': _Form(
+      page: ({required supported}) => const DotnetLibraryPage(
+        service: _Refuses<DotnetScaffoldRequest, ScaffoldOutput>(),
+      ),
+      action: _key('dotnet-library-create'),
+      first: find.byType(SegmentedButton<bool>),
+      inputs: {
+        for (final field in [
+          'RootFolder',
+          'SolutionName',
+          'ProjectName',
+          'Author',
+          'Company',
+          'Description',
+          'Version',
+          'PackageId',
+          'RepositoryUrl',
+        ])
+          field: _key('dotnet-library-$field'),
+      },
+      showResult: (tester) => tapInView(tester, _key('dotnet-library-create')),
+      result: _refused(),
+    ),
+    'dotnet minimal library': _Form(
+      page: ({required supported}) => MinimalLibraryPage(
+        supported: supported,
+        service: const _Refuses<DotnetScaffoldRequest, ScaffoldOutput>(),
+      ),
+      action: _key('dotnet-minimal-create'),
+      first: _key('dotnet-minimal-json-mode'),
+      inputs: {
+        for (final field in [
+          'RootFolder',
+          'SolutionName',
+          'ProjectName',
+          'Author',
+          'Description',
+        ])
+          field: _key('dotnet-minimal-$field'),
+      },
+      showResult: (tester) => tapInView(tester, _key('dotnet-minimal-create')),
+      result: _refused(),
+      unsupported: 'dotnetMinimal.unsupported',
+    ),
+    'dotnet project': _Form(
+      page: ({required supported}) => const DotnetProjectPage(
+        service: _Refuses<DotnetProjectRequest, DotnetProjectOutput>(),
+      ),
+      action: _key('dotnet-project-create'),
+      first: _key('dotnet-project-name'),
+      inputs: {
+        'name': _key('dotnet-project-name'),
+        'parent': _key('dotnet-project-parent'),
+      },
+      showResult: (tester) async {
+        await tester.enterText(_key('dotnet-project-name'), 'Example');
+        await tapInView(tester, _key('dotnet-project-create'));
+      },
+      result: _refused(),
+    ),
+    'project template': _Form(
+      page: ({required supported}) => const ProjectTemplatePage(
+        service: _Refuses<ScaffoldRequest, ScaffoldOutput>(),
+      ),
+      action: _key('scaffold-create'),
+      first: _key('scaffold-destination'),
+      inputs: {'destination': _key('scaffold-destination')},
+      showResult: (tester) => tapInView(tester, _key('scaffold-create')),
       result: _refused(),
     ),
   };

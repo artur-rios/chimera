@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_scaffold_runtime.dart';
+import 'tool_page.dart';
 
 typedef DotnetParameterPicker = Future<String?> Function();
 Future<String?> pickDotnetParameters() async {
@@ -138,85 +140,75 @@ final class _DotnetLibraryPageState extends State<DotnetLibraryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('dotnetScaffold.title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(_message('dotnetScaffold.description')),
-              const SizedBox(height: 16),
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(_message('dotnetScaffold.fieldsMode')),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(_message('dotnetScaffold.jsonMode')),
-                  ),
-                ],
-                selected: {_jsonMode},
-                onSelectionChanged: _busy
-                    ? null
-                    : (selection) => setState(() {
-                        _jsonMode = selection.single;
-                        _result = null;
-                        _invalidFields = {};
-                      }),
-              ),
-              const SizedBox(height: 16),
-              if (_jsonMode)
-                OutlinedButton(
-                  key: const Key('dotnet-library-pick-json'),
-                  onPressed: _busy ? null : _pick,
-                  child: Text(_message('dotnetScaffold.pickJson')),
-                )
-              else
-                for (final entry in _fields.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextField(
-                      key: Key('dotnet-library-${entry.key}'),
-                      controller: entry.value,
-                      enabled: !_busy,
-                      decoration: InputDecoration(
-                        labelText: _message(
-                          'dotnetScaffold.field.${entry.key}',
-                        ),
-                        errorText: _invalidFields.contains(entry.key)
-                            ? _message('dotnetScaffold.invalidField')
-                            : null,
-                      ),
-                    ),
-                  ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('dotnet-library-create'),
-                onPressed: _busy ? null : _create,
-                child: Text(
-                  _message(
-                    _busy ? 'dotnetScaffold.working' : 'dotnetScaffold.create',
-                  ),
+  Widget build(BuildContext context) => ToolPage(
+    title: _message('dotnetScaffold.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_message('dotnetScaffold.description')),
+        const SizedBox(height: BifrostSpace.s16),
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: Text(_message('dotnetScaffold.fieldsMode')),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text(_message('dotnetScaffold.jsonMode')),
+            ),
+          ],
+          selected: {_jsonMode},
+          onSelectionChanged: _busy
+              ? null
+              : (selection) => setState(() {
+                  _jsonMode = selection.single;
+                  _result = null;
+                  _invalidFields = {};
+                }),
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        if (_jsonMode)
+          OutlinedButton(
+            key: const Key('dotnet-library-pick-json'),
+            onPressed: _busy ? null : _pick,
+            child: Text(_message('dotnetScaffold.pickJson')),
+          )
+        else
+          for (final entry in _fields.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: BifrostSpace.s12),
+              child: TextField(
+                key: Key('dotnet-library-${entry.key}'),
+                controller: entry.value,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  labelText: _message('dotnetScaffold.field.${entry.key}'),
+                  errorText: _invalidFields.contains(entry.key)
+                      ? _message('dotnetScaffold.invalidField')
+                      : null,
                 ),
               ),
-              if (_result != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: SelectionArea(child: Text(_result!)),
-                  ),
-                ),
-            ],
+            ),
+        const SizedBox(height: BifrostSpace.s16),
+        FilledButton(
+          key: const Key('dotnet-library-create'),
+          onPressed: _busy ? null : _create,
+          child: Text(
+            _message(
+              _busy ? 'dotnetScaffold.working' : 'dotnetScaffold.create',
+            ),
           ),
         ),
-      ),
+        if (_result != null)
+          Padding(
+            padding: const EdgeInsets.only(top: BifrostSpace.s16),
+            child: Semantics(
+              liveRegion: true,
+              child: SelectionArea(child: Text(_result!)),
+            ),
+          ),
+      ],
     ),
   );
 }
