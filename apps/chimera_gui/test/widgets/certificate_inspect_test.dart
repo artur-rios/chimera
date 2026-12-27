@@ -561,6 +561,10 @@ void main() {
           );
           await tester.ensureVisible(_control('copy'));
           await tester.pumpAndSettle();
+          // flutter_test's tap-target guideline measures, instead of skipping, a
+          // target cut at the top of a scroll view under an app bar (_traverse).
+          await tester.ensureVisible(_control('submit'));
+          await tester.pump();
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));

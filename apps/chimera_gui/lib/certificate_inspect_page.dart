@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef CertificateInspectOperationService =
     OperationService<
@@ -272,12 +277,7 @@ final class _CertificateInspectPageState extends State<CertificateInspectPage> {
             '${_label('subjectCountLabel')}: ${output.subject.length}\n'
             '${_label('issuerCountLabel')}: ${output.issuer.length}\n'
             '${_label('extensionCountLabel')}: ${output.extensions.length}',
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
+        child: ResultPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -285,7 +285,7 @@ final class _CertificateInspectPageState extends State<CertificateInspectPage> {
                 _label('outputLabel'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: BifrostSpace.s8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 320),
                 child: SingleChildScrollView(
@@ -293,6 +293,7 @@ final class _CertificateInspectPageState extends State<CertificateInspectPage> {
                   child: SelectableText(
                     _metadata!,
                     key: const Key('certificate-inspect-result'),
+                    style: monoOf(context),
                   ),
                 ),
               ),
@@ -304,146 +305,129 @@ final class _CertificateInspectPageState extends State<CertificateInspectPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    TextField(
-                      key: const Key('certificate-inspect-input'),
-                      controller: _inputController,
-                      autofocus: true,
-                      enabled: !_busy,
-                      minLines: 3,
-                      maxLines: 8,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      onChanged: _textChanged,
-                      decoration: InputDecoration(
-                        labelText: _label('inputLabel'),
-                        border: const OutlineInputBorder(),
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _ordered(
-                        2,
-                        OutlinedButton.icon(
-                          key: const Key('certificate-inspect-file'),
-                          onPressed: _busy ? null : _loadFile,
-                          icon: const Icon(Icons.file_open),
-                          label: Text(_label('fileAction')),
-                        ),
-                      ),
-                      _ordered(
-                        3,
-                        OutlinedButton.icon(
-                          key: const Key('certificate-inspect-paste'),
-                          onPressed: _busy ? null : _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(_label('pasteAction')),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_fileBytes case final bytes?) ...[
-                    const SizedBox(height: 8),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        '${_label('inputByteCountLabel')}: ${bytes.length}',
-                        key: const Key('certificate-inspect-file-summary'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(_label('representationLabel')),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final value in CertificateInputRepresentation.values)
-                        _ordered(
-                          4 + value.index / 10,
-                          ChoiceChip(
-                            key: Key(
-                              'certificate-inspect-representation-${value.name}',
-                            ),
-                            label: Text(_label('representation.${value.name}')),
-                            selected: value == _representation,
-                            onSelected: _busy
-                                ? null
-                                : (_) => _representationChanged(value),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    5,
-                    ElevatedButton(
-                      key: const Key('certificate-inspect-submit'),
-                      onPressed: _busy ? null : _inspect,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('certificate-inspect-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice,
-                        key: const Key('certificate-inspect-notice'),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _result(output),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      7,
-                      OutlinedButton.icon(
-                        key: const Key('certificate-inspect-copy'),
-                        onPressed: _busy ? null : _copy,
-                        icon: const Icon(Icons.copy),
-                        label: Text(_label('copyAction')),
-                      ),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            TextField(
+              key: const Key('certificate-inspect-input'),
+              controller: _inputController,
+              autofocus: true,
+              enabled: !_busy,
+              minLines: 3,
+              maxLines: 8,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              onChanged: _textChanged,
+              decoration: InputDecoration(
+                labelText: _label('inputLabel'),
+                alignLabelWithHint: true,
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: [
+              _ordered(
+                2,
+                OutlinedButton.icon(
+                  key: const Key('certificate-inspect-file'),
+                  onPressed: _busy ? null : _loadFile,
+                  icon: const Icon(Icons.file_open),
+                  label: Text(_label('fileAction')),
+                ),
+              ),
+              _ordered(
+                3,
+                OutlinedButton.icon(
+                  key: const Key('certificate-inspect-paste'),
+                  onPressed: _busy ? null : _paste,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(_label('pasteAction')),
+                ),
+              ),
+            ],
+          ),
+          if (_fileBytes case final bytes?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                '${_label('inputByteCountLabel')}: ${bytes.length}',
+                key: const Key('certificate-inspect-file-summary'),
+              ),
+            ),
+          ],
+          const SizedBox(height: BifrostSpace.s12),
+          Text(_label('representationLabel')),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: [
+              for (final value in CertificateInputRepresentation.values)
+                _ordered(
+                  4 + value.index / 10,
+                  ChoiceChip(
+                    key: Key(
+                      'certificate-inspect-representation-${value.name}',
+                    ),
+                    label: Text(_label('representation.${value.name}')),
+                    selected: value == _representation,
+                    onSelected: _busy
+                        ? null
+                        : (_) => _representationChanged(value),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            5,
+            ElevatedButton(
+              key: const Key('certificate-inspect-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _inspect,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('certificate-inspect-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('certificate-inspect-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _result(output),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              7,
+              OutlinedButton.icon(
+                key: const Key('certificate-inspect-copy'),
+                onPressed: _busy ? null : _copy,
+                icon: const Icon(Icons.copy),
+                label: Text(_label('copyAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );
