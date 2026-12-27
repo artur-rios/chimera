@@ -97,7 +97,12 @@ class _HomeHeadingState extends State<HomeHeading> {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final style = DefaultTextStyle.of(context).style.merge(widget.nameStyle);
+    // The style Text draws with (Text.build): the ambient style merged with
+    // the name's own, and the bold weight when the system asks for it.
+    var style = DefaultTextStyle.of(context).style.merge(widget.nameStyle);
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
     final firstLine = scaler.scale(style.fontSize ?? 0) * (style.height ?? 1);
 
     final painter = TextPainter(

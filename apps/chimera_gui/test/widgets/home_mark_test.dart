@@ -189,6 +189,104 @@ void main() {
     );
   });
 
+  group('With the system asking for bold text', () {
+    // The name is measured as Text draws it: Text merges the bold weight into
+    // its style when MediaQuery.boldText is true, and the face drawn at that
+    // weight is not the width of the regular one.
+    Future<void> pumpBoldAround(
+      WidgetTester tester, {
+      required double extra,
+    }) async {
+      Future<double> nameWidth({required bool bold}) async {
+        await pumpHome(tester, width: 360, locale: 'en', textScale: 2);
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup('en', 'app.name')),
+        );
+        var style = DefaultTextStyle.of(tester.element(name)).style
+            .merge(tester.widget<Text>(name).style);
+        if (bold) {
+          style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+        }
+        final painter = TextPainter(
+          text: TextSpan(text: catalog.lookup('en', 'app.name'), style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: const TextScaler.linear(2),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      final regular = await nameWidth(bold: false);
+      final bold = await nameWidth(bold: true);
+      expect(
+        (bold - regular).abs(),
+        greaterThan(2),
+        reason: 'the two weights are measured differently',
+      );
+      final inset = bifrostPageInset(bifrostWindowClassFor(360));
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpHome(
+        tester,
+        width: bold + BifrostSpace.s32 + BifrostSpace.s12 + 2 * inset + extra,
+        locale: 'en',
+        textScale: 2,
+      );
+    }
+
+    testWidgets(
+      'GivenBoldTextAndAWindowLeavingTheBoldNameItsWidth_WhenHomeIsDrawn_ThenTheNameIsOnOneLineBesideTheMark',
+      (tester) async {
+        await pumpBoldAround(tester, extra: 0.5);
+
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup('en', 'app.name')),
+        );
+        final style = tester.widget<Text>(name).style!;
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(name).height,
+          style.fontSize! * style.height! * 2,
+          reason: 'one line, whole',
+        );
+        expect(
+          tester.getTopLeft(name).dx,
+          greaterThan(tester.getTopLeft(find.byKey(mark)).dx),
+          reason: 'the bold name fits, so the mark is beside it',
+        );
+      },
+    );
+
+    testWidgets(
+      'GivenBoldTextAndAWindowLeavingTheBoldNameALittleLessThanItsWidth_WhenHomeIsDrawn_ThenTheNameIsOnOneLineUnderTheMark',
+      (tester) async {
+        await pumpBoldAround(tester, extra: -0.5);
+
+        final name = find.descendant(
+          of: find.byKey(const Key('app-title-heading')),
+          matching: find.text(catalog.lookup('en', 'app.name')),
+        );
+        final style = tester.widget<Text>(name).style!;
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(name).height,
+          style.fontSize! * style.height! * 2,
+          reason: 'one line, not broken in the word',
+        );
+        expect(
+          tester.getBottomLeft(find.byKey(mark)).dy,
+          lessThanOrEqualTo(tester.getTopLeft(name).dy),
+        );
+      },
+    );
+  });
+
   testWidgets(
     'GivenHome_WhenItsSemanticsAreRead_ThenTheMarkIsExcludedAndTheHeadingStaysTheHeader',
     (tester) async {

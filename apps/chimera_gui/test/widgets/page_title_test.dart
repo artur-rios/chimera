@@ -29,8 +29,8 @@ final class _LongTitle {
 /// a second in a compact window (0.3.0): the longest titles of the app are
 /// read whole at 360 px, in both languages, inside the bar (a title that
 /// grew the words past the bar's bottom would be read whole and still be
-/// cut), and the form still starts under the bar. The type-periodic page has a leading home button, which leaves
-/// its title less room.
+/// cut), and the form still starts under the bar. The type-periodic page has
+/// a leading home button, which leaves its title less room.
 ///
 /// The titles are measured in the fonts the app draws them with: the test
 /// engine's box font is wider than Geist, and a title it cannot fit on two

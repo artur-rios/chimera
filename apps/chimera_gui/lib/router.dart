@@ -596,56 +596,59 @@ GoRouter buildRouter({
         path: '/',
         builder: (context, state) => AnimatedBuilder(
           animation: languageController,
-          builder: (context, _) => HomeFrame(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // The heading: the mark, then the name over the description.
-                HomeHeading(
-                  nameText: catalog.lookup(localeTag(), 'app.name'),
-                  nameStyle: _homeTitleStyle(context),
-                  name: Semantics(
-                    key: const Key('app-title-heading'),
-                    header: true,
-                    child: Text(
-                      catalog.lookup(localeTag(), 'app.name'),
-                      style: _homeTitleStyle(context),
+          builder: (context, _) {
+            final titleStyle = _homeTitleStyle(context);
+            return HomeFrame(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  // The heading: the mark, then the name over the description.
+                  HomeHeading(
+                    nameText: catalog.lookup(localeTag(), 'app.name'),
+                    nameStyle: titleStyle,
+                    name: Semantics(
+                      key: const Key('app-title-heading'),
+                      header: true,
+                      child: Text(
+                        catalog.lookup(localeTag(), 'app.name'),
+                        style: titleStyle,
+                      ),
+                    ),
+                    description: Text(
+                      catalog.lookup(localeTag(), 'app.description'),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: BifrostColors.of(context).muted),
                     ),
                   ),
-                  description: Text(
-                    catalog.lookup(localeTag(), 'app.description'),
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: BifrostColors.of(context).muted),
+                  const SizedBox(height: BifrostSpace.s32),
+                  HomeGrid(
+                    children: <Widget>[
+                      for (final tool in _homeTools)
+                        if (tool.path != _updatePath ||
+                            (updateChecksEnabled && updateChecker != null))
+                          _HomeToolButton(
+                            tool: tool,
+                            label: catalog.lookup(localeTag(), tool.label),
+                          ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: BifrostSpace.s32),
-                HomeGrid(
-                  children: <Widget>[
-                    for (final tool in _homeTools)
-                      if (tool.path != _updatePath ||
-                          (updateChecksEnabled && updateChecker != null))
-                        _HomeToolButton(
-                          tool: tool,
-                          label: catalog.lookup(localeTag(), tool.label),
-                        ),
-                  ],
-                ),
-                const SizedBox(height: BifrostSpace.s40),
-                HomePanels(
-                  panelMaxWidth: _preferencePanelMax,
-                  first: _ThemePreferencePanel(
-                    controller: themeController,
-                    catalog: catalog,
-                    localeTag: localeTag(),
+                  const SizedBox(height: BifrostSpace.s40),
+                  HomePanels(
+                    panelMaxWidth: _preferencePanelMax,
+                    first: _ThemePreferencePanel(
+                      controller: themeController,
+                      catalog: catalog,
+                      localeTag: localeTag(),
+                    ),
+                    second: _LanguagePreferencePanel(
+                      controller: languageController,
+                      catalog: catalog,
+                    ),
                   ),
-                  second: _LanguagePreferencePanel(
-                    controller: languageController,
-                    catalog: catalog,
-                  ),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
       GoRoute(
