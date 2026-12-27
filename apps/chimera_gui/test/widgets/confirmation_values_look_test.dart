@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/confirmation_pages.dart';
 import '../support/page_look.dart';
 
-/// Data on a body line is mono (ruling C29): the release's SHA-256 inside
+/// Data on a body line is mono: the release's SHA-256 inside
 /// the update page's sentences and the paths the clean confirmation lists,
 /// as the clean page's preview panel shows them. One text each, so screen
 /// readers, `find.text` and the browser specs read the same string.

@@ -8,9 +8,9 @@
 
 **Tech Stack:** Dart workspace (melos), Flutter 3.50.1, `material_ui`, go_router, the `chimera_l10n` catalog (en, pt-BR), Playwright and Safari browser tests, `bifrost_ui` (the unreleased 0.3.0 branch, by commit, until it is tagged).
 
-**Spec:** `docs/superpowers/specs/2026-12-24-bifrost-design.md` in the bifrost repository (`/home/dev/repositories/bifrost`): "Layout", "Components", "Theme switch", "Logo family", "Rollout after the pilot". How an app adopts Bifrost: `docs/adopting.md`, `docs/components.md`, `docs/layout.md` there. The survey this plan argues from: `/home/dev/repositories/.superpowers/pilot/chimera/survey.md` (cited as "survey §n"). The closest worked example is `/home/dev/repositories/fortuna-ui` on `feature/bifrost-redesign` (web and desktop, go_router, screens that own their bar, icon fingerprints, the capture harness); cerberus-ui (same branch name) is the app with no shell.
+**Spec:** `docs/superpowers/specs/2026-12-24-bifrost-design.md` in the `bifrost` repository: "Layout", "Components", "Theme switch", "Logo family", "Rollout after the pilot". How an app adopts Bifrost: `docs/adopting.md`, `docs/components.md`, `docs/layout.md` there. The survey this plan argues from: the pilot's `survey.md` (kept outside this repository) (cited as "survey §n"). The closest worked example is the `fortuna-ui` repository on `feature/bifrost-redesign` (web and desktop, go_router, screens that own their bar, icon fingerprints, the capture harness); cerberus-ui (same branch name) is the app with no shell.
 
-Work happens in `/home/dev/repositories/chimera` on branch `feature/bifrost-redesign` from `develop` (`fd0476a`). Tasks 0 and 9a happen in `/home/dev/repositories/bifrost`.
+Work happens in the `chimera` repository on branch `feature/bifrost-redesign` from `develop` (`fd0476a`). Tasks 0 and 9a happen in the `bifrost` repository.
 
 ## Global Constraints
 
@@ -54,7 +54,7 @@ Work happens in `/home/dev/repositories/chimera` on branch `feature/bifrost-rede
 
 ### Task 0 (bifrost): An app's own fallback fonts
 
-**Where:** `/home/dev/repositories/bifrost`, branch `feature/shell-footer` (pull request 8, the unreleased 0.3.0), in a worktree; never the main checkout, never amend or rebase (Orpheus and Alexandria pin its commit `73adad6`).
+**Where:** the `bifrost` repository, branch `feature/shell-footer` (pull request 8, the unreleased 0.3.0), in a worktree; never the main checkout, never amend or rebase (Orpheus and Alexandria pin its commit `73adad6`).
 
 **Files:**
 - Modify: `packages/bifrost_ui/lib/src/theme/type_style.dart`, `bifrost_theme.dart`, the component theme builders that call `bifrostTypeStyle`, `text_styles.dart`, `docs/adopting.md`, `docs/components.md` or `docs/tokens.md` (where fonts are described), `CHANGELOG.md`
@@ -77,9 +77,9 @@ Work happens in `/home/dev/repositories/chimera` on branch `feature/bifrost-rede
 **Interfaces:**
 - Produces: in `apps/chimera_gui`, `flutter test tool/screenshots/capture_test.dart --dart-define=SHOTS=<set>` writes `build/screenshots/<set>/<state>_<light|dark>_<360|768|1440>.png`, `build/screenshots/<set>/small/<state>_<light|dark>_320x2.png` for the states marked small, and `overflows.txt` / `exceptions.txt` beside them when a capture overflowed or threw (the run does not fail on an overflow: the old app may have some; it lists them).
 
-- [ ] **Step 1:** Build the harness after `/home/dev/repositories/fortuna-ui/tool/screenshots/` (same naming, real fonts loaded, exceptions and overflows recorded, a brightness guard that reads the theme under the app). It pumps the real `ChimeraApp` with fakes, as `apps/chimera_gui/test/widgets/app_test.dart` does, at an `initialLocation`. The theme is set **both** ways so one harness serves before and after: a fake `PreferenceGateway` that answers `dark` or `light`, and `platformBrightnessTestValue`. Fonts: Roboto from the SDK's cache for "before"; the emoji font is not loaded (say so in the header). No network, no native process, a fixed `currentTime`.
+- [ ] **Step 1:** Build the harness after the `fortuna-ui` repository's `tool/screenshots/` (same naming, real fonts loaded, exceptions and overflows recorded, a brightness guard that reads the theme under the app). It pumps the real `ChimeraApp` with fakes, as `apps/chimera_gui/test/widgets/app_test.dart` does, at an `initialLocation`. The theme is set **both** ways so one harness serves before and after: a fake `PreferenceGateway` that answers `dark` or `light`, and `platformBrightnessTestValue`. Fonts: Roboto from the SDK's cache for "before"; the emoji font is not loaded (say so in the header). No network, no native process, a fixed `currentTime`.
 - [ ] **Step 2: States** (survey §10's table, about 58): home in English and in Portuguese, home scrolled to the preference panels, the theme panel saved and not saved, home with the update button; for each page family the empty form, a result, a long result in its scroll box, a failure; the compare pages with differences; the generators; the native forms supported, running and refused on the web; the two confirmation dialogs; the base64 image preview; the QR preview; the JSON table wider than the window. Mark eight of them small (home, a family A page with a result and with a failure, a generator, text compare, a native form, a dialog, the QR preview).
-- [ ] **Step 3:** Run with `SHOTS=before`; open six images (one per width and theme) and two small ones; copy the set to `/home/dev/repositories/.superpowers/pilot/chimera/before/`. Format and analyze clean (CI formats `apps`). Confirm no check picks the harness up (`ci/accessibility-performance.sh` names `test/…` paths) and that `test/foundation/workspace_layout_test.dart` passes with the new folder.
+- [ ] **Step 3:** Run with `SHOTS=before`; open six images (one per width and theme) and two small ones; copy the set to the pilot's `before/` folder. Format and analyze clean (CI formats `apps`). Confirm no check picks the harness up (`ci/accessibility-performance.sh` names `test/…` paths) and that `test/foundation/workspace_layout_test.dart` passes with the new folder.
 - [ ] **Step 4: Commit** (`test: add a screenshot harness`).
 
 ### Task 2: Depend on Bifrost and take its theme
@@ -174,7 +174,7 @@ After this task the controller runs `ci-check browser-tests` and `ci-check nativ
 
 ### Task 9a (bifrost): Chimera's icon set
 
-**Where:** `/home/dev/repositories/bifrost`, a new branch `feature/chimera` cut from `origin/feature/alexandria` (the icon branches stack: fortuna, cerberus, orpheus, alexandria), in a worktree.
+**Where:** the `bifrost` repository, a new branch `feature/chimera` cut from `origin/feature/alexandria` (the icon branches stack: fortuna, cerberus, orpheus, alexandria), in a worktree.
 
 **Files:** `logos/logos.json` (`"render": true` for chimera), `logos/chimera/dist/` (generated), `logos/chimera/symbol-small.svg` only if needed, `docs/logos.md`, `CHANGELOG.md`, `tools/test/` (the tests that list rendered apps)
 
@@ -198,6 +198,6 @@ After this task the controller runs `ci-check browser-tests` and `ci-check nativ
 **Files:** `CHANGELOG.md`, `CONTRIBUTING.md` (a short "The look" section: the one rule, the shared pieces, the guard, the harness, how icons are refreshed), `docs/operations/accessibility-review.md` (the entry its own rule asks for when the shell changes), `README.md` only if a sentence became false
 
 - [ ] **Step 1:** Write them. The changelog under `[Unreleased]`, in the file's voice: Changed (the look, home's grid, the theme's System choice and new default, monospace outputs, the icons and window titles) and Fixed only for what was a fault of the old app that a test now pins.
-- [ ] **Step 2: Final capture.** `SHOTS=after`; copy to `/home/dev/repositories/.superpowers/pilot/chimera/after/`; compare the lists of overflows before and after.
+- [ ] **Step 2: Final capture.** `SHOTS=after`; copy to the pilot's `after/` folder; compare the lists of overflows before and after.
 - [ ] **Step 3: The report for the pull request:** existing tests changed and why; the states with no "before"; the owner's list (no way back on desktop; the description that still says light or dark; grouping and search on home; the empty half of a wide window; packaging icons; the Windows version block; anything a task listed); Bifrost's backlog; what was not run.
 - [ ] **Step 4: Commit** (`docs: record the redesign`).

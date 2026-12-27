@@ -74,7 +74,8 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
     if (preview == null || service == null || _busy) return;
     // Bifrost's confirmation: a centred dialog from a medium window up, a
     // bottom sheet in a compact one, its body scrolling between the title
-    // and the actions (ruling C33).
+    // and the actions. Below 600 px it is a sheet, which the platform
+    // announces as "Dialog".
     final approved = await showBifrostDialog<bool>(
       context: context,
       size: BifrostDialogSize.confirmation,
@@ -123,7 +124,8 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Whether the follow-up (delete) shows (ruling C35).
+    // Whether the follow-up (delete) shows: one primary action per view, so
+    // the first turns tonal once it does.
     final deletable = _preview?.paths.isNotEmpty ?? false;
 
     return ToolPage(
@@ -148,7 +150,7 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
             const SizedBox(height: BifrostSpace.s16),
             FilledButton(
               key: const Key('dotnet-clean-preview'),
-              // One primary per view (ruling C35): the primary while it is
+              // One primary action per view: the primary while it is
               // the only action, the theme's tonal one once delete shows.
               style: deletable ? tonalActionStyle(context) : null,
               onPressed: _busy ? null : _scan,

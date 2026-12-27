@@ -79,7 +79,8 @@ final class _UpdatePageState extends State<UpdatePage> {
 
     // Bifrost's confirmation: a centred dialog from a medium window up, a
     // bottom sheet in a compact one, its body scrolling between the title
-    // and the actions (ruling C33).
+    // and the actions. Below 600 px it is a sheet, which the platform
+    // announces as "Dialog".
     final approved = await showBifrostDialog<bool>(
       context: context,
       size: BifrostDialogSize.confirmation,
@@ -171,7 +172,7 @@ final class _UpdatePageState extends State<UpdatePage> {
   }
 
   /// [sentence] as one text, the release's SHA-256 [checksum] in it set in
-  /// the mono (ruling C29: data on a body line), the rest in the text face:
+  /// the mono (data on a body line), the rest in the text face:
   /// one semantics label and one string for `find.text`, as before. A
   /// sentence without the checksum is a plain text.
   Widget _withChecksum(BuildContext context, String sentence, String checksum) {
@@ -191,7 +192,8 @@ final class _UpdatePageState extends State<UpdatePage> {
 
   @override
   Widget build(BuildContext context) {
-    // Whether the follow-up (install) shows (ruling C35).
+    // Whether the follow-up (install) shows: one primary action per view, so
+    // the first turns tonal once it does.
     final installable = _availableRelease != null && widget.applier != null;
 
     return ToolPage(
@@ -212,7 +214,7 @@ final class _UpdatePageState extends State<UpdatePage> {
           const SizedBox(height: BifrostSpace.s24),
           ElevatedButton.icon(
             key: const Key('update-check-action'),
-            // One primary per view (ruling C35): the primary while it is
+            // One primary action per view: the primary while it is
             // the only action, the theme's tonal one once install shows.
             style: installable ? null : primaryActionStyle(context),
             onPressed: _checking || _applying || _updatePending ? null : _check,

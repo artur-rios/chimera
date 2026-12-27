@@ -214,7 +214,7 @@ void pinConfirmation({
             final labels = MaterialLocalizations.of(
               tester.element(find.byKey(confirm)),
             );
-            // Ruling C33: below 600 px the confirmation is Bifrost's bottom
+            // Below 600 px the confirmation is Bifrost's bottom
             // sheet, whose route Material names "Dialog" (its label for a
             // modal sheet, as every app on Bifrost gives) where the centred
             // dialog says "Alert". The one pin the move changes.

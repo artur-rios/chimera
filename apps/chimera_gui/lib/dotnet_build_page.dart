@@ -38,7 +38,7 @@ const _succeeded = 'dotnet.succeeded';
 
 /// The message keys of a build the user cancelled. The service reports a
 /// cancel as a failure, but the user asked for it: its status stays a plain
-/// line, not a failure's (ruling C39).
+/// line, not a failure's.
 const _cancelKeys = {'error.dotnet.cancelled'};
 
 /// The statuses drawn as a plain line: the run's progress, its success and
@@ -195,7 +195,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
           if (_status case final status?) ...[
             const SizedBox(height: BifrostSpace.s8),
             // One line whatever the status, so that its live region keeps
-            // its node when a run ends in a failure (ruling C40).
+            // its node when a run ends in a failure.
             StatusLine(
               kind: _plainKeys.contains(status)
                   ? StatusKind.plain

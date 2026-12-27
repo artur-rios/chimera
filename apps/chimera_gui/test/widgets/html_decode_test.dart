@@ -461,7 +461,7 @@ void main() {
           expect(size.width, greaterThanOrEqualTo(48), reason: name);
           expect(size.height, greaterThanOrEqualTo(48), reason: name);
         }
-        // Ruling C16: the input whole at the viewport's top, not cut by the
+        // The input whole at the viewport's top, not cut by the
         // bar a two-line title makes taller, before the guideline measures.
         await tester.ensureVisible(_control('input'));
         await tester.pumpAndSettle();

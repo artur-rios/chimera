@@ -96,7 +96,7 @@ void main() {
       },
     );
 
-    // Ruling C35, one primary per view: once a release is found, install
+    // One primary action per view: once a release is found, install
     // (a FilledButton since its first release) is the primary action and
     // check steps back to the theme's tonal ElevatedButton.
     testWidgets(

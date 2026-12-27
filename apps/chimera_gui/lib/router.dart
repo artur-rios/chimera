@@ -1375,7 +1375,7 @@ final class _LanguagePreferencePanel extends StatelessWidget {
 /// A preference's status [line]: "not saved" (the choice holds for this
 /// session only) drawn as a warning, "saving" and "saved" plain. One
 /// [StatusLine] whatever the status, so that the live region keeps its
-/// node when saving ends in "not saved" (ruling C40).
+/// node when saving ends in "not saved".
 Widget _preferenceStatus(Widget line, {required bool notSaved}) => StatusLine(
   kind: notSaved ? StatusKind.warning : StatusKind.plain,
   child: line,

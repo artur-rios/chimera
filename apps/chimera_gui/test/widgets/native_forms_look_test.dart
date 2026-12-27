@@ -461,7 +461,7 @@ void main() {
         )
         .color;
 
-    // Ruling C35, one primary per view: preview is the primary until the
+    // One primary action per view: preview is the primary until the
     // delete button (the primary) is shown under it, then it steps back to
     // the theme's tonal ElevatedButton; a preview with nothing to delete
     // leaves it the primary.

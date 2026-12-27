@@ -10,9 +10,9 @@ import '../support/confirmation_pins.dart';
 import '../support/page_look.dart';
 
 /// The two confirmations in the narrowest window with the largest text
-/// (320 x 568 at text x 2; rulings C33 and C36), drawn in the application's
-/// fonts: where a heading at twice its size wraps decides how much of the
-/// body the window shows, and the test engine's square glyphs, wider than
+/// (320 x 568 at text x 2, where a sheet fills the window), drawn in the
+/// application's fonts: where a heading at twice its size wraps decides how
+/// much of the body the window shows, and the test engine's square glyphs, wider than
 /// any letter, wrap it after every word. Fonts loaded stay loaded for the
 /// rest of the file, so these tests have a file of their own and the pins
 /// at the two other windows keep the engine's font, as before the move.
@@ -130,7 +130,7 @@ void main() {
         },
       );
 
-      // Ruling C36: here the confirmation is Bifrost's bottom sheet, which
+      // Here the confirmation is Bifrost's bottom sheet, which
       // takes the whole window when its content is taller than the window,
       // so no barrier shows to tap (at 1024 and 360 px it does, and the
       // pins tap it). A body the user can read beats a strip of barrier

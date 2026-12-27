@@ -24,7 +24,7 @@ ButtonStyle primaryActionStyle(BuildContext context) => _resolvedStyle(
 );
 
 /// The look of a two-step page's first action once its follow-up is shown
-/// (ruling C35, one primary per view): the theme's tonal `ElevatedButton`,
+/// (one primary action per view): the theme's tonal `ElevatedButton`,
 /// for the `FilledButton` the page keeps (the clean page's preview, while
 /// its delete button is the primary under it). Read from the theme above
 /// [context] in every state, as [primaryActionStyle] is: the
@@ -168,7 +168,7 @@ enum StatusKind {
 /// a change of kind changes the glyph, the gap and the colour, never
 /// [child]'s element, so its live region keeps its semantics node and
 /// assistive technology reads the new words as an update of the same
-/// line (ruling C40). A plain line draws no glyph and no gap: it takes
+/// line. A plain line draws no glyph and no gap: it takes
 /// exactly the room [child] takes alone. As [FailureLine], it adds no
 /// semantics node.
 class StatusLine extends StatelessWidget {

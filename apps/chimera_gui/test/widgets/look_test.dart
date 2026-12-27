@@ -285,7 +285,7 @@ void main() {
     }
   });
 
-  // Ruling C35: a two-step page's first action, a FilledButton, steps back
+  // A two-step page's first action, a FilledButton, steps back
   // to the tonal look once its follow-up (the primary) is shown.
   group('tonalActionStyle', () {
     const elevated = Key('elevated');
