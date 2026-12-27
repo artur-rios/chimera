@@ -499,33 +499,39 @@ final class _Base64DecodePageState extends State<Base64DecodePage> {
               ),
             ],
             const SizedBox(height: BifrostSpace.s12),
-            Text(_message('base64Decode.modeLabel')),
-            const SizedBox(height: BifrostSpace.s4),
             Wrap(
-              spacing: BifrostSpace.s8,
-              runSpacing: BifrostSpace.s8,
+              spacing: BifrostSpace.s12,
+              runSpacing: BifrostSpace.s4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                _ordered(
-                  4,
-                  ChoiceChip(
-                    key: const Key('base64-decode-mode-text'),
-                    label: Text(_message('base64Decode.mode.text')),
-                    selected: _mode == Base64DecodeMode.text,
-                    onSelected: _isRunning
-                        ? null
-                        : (_) => _modeChanged(Base64DecodeMode.text),
-                  ),
-                ),
-                _ordered(
-                  4.1,
-                  ChoiceChip(
-                    key: const Key('base64-decode-mode-binary'),
-                    label: Text(_message('base64Decode.mode.binary')),
-                    selected: _mode == Base64DecodeMode.binary,
-                    onSelected: _isRunning
-                        ? null
-                        : (_) => _modeChanged(Base64DecodeMode.binary),
-                  ),
+                Text(_message('base64Decode.modeLabel')),
+                Wrap(
+                  spacing: BifrostSpace.s8,
+                  runSpacing: BifrostSpace.s8,
+                  children: <Widget>[
+                    _ordered(
+                      4,
+                      ChoiceChip(
+                        key: const Key('base64-decode-mode-text'),
+                        label: Text(_message('base64Decode.mode.text')),
+                        selected: _mode == Base64DecodeMode.text,
+                        onSelected: _isRunning
+                            ? null
+                            : (_) => _modeChanged(Base64DecodeMode.text),
+                      ),
+                    ),
+                    _ordered(
+                      4.1,
+                      ChoiceChip(
+                        key: const Key('base64-decode-mode-binary'),
+                        label: Text(_message('base64Decode.mode.binary')),
+                        selected: _mode == Base64DecodeMode.binary,
+                        onSelected: _isRunning
+                            ? null
+                            : (_) => _modeChanged(Base64DecodeMode.binary),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

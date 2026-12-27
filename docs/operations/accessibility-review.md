@@ -860,7 +860,10 @@ light as the default (UC-42), this entry supersedes it.
   in both locales, and in tall-window tests added where the taller page bar
   pushes a control out of the 800 x 600 test window (the guideline skips a
   control cut by the window's edge, so those tests also assert that every
-  control is whole in view).
+  control is whole in view). `test/widgets/desktop_window_fit_test.dart`
+  asserts that the controls the native integration tests tap low on a page
+  without scrolling are whole in the Windows runner's 1028 x 681 window,
+  with 24 px to spare, in both locales.
 - Semantics: the pages' existing semantics tests pass unchanged, and the look
   tests assert that the shared pieces add no node (a failure or warning glyph
   is excluded from semantics, the result panel and the page frame add none),
@@ -909,6 +912,12 @@ light as the default (UC-42), this entry supersedes it.
 - On the update and clean pages the first action becomes tonal once the
   follow-up action shows, so the tonal button reads close to a disabled one in
   the light theme.
+- In a window wide enough for both, the cipher pages put the cipher and
+  unsupported-symbol selectors side by side and their copy and save buttons
+  in one row, and Base64 decoding puts the output mode label beside its two
+  choices; in a phone-width window or at a larger text size they stack (the
+  copy and save buttons at their own width, as on the pages that already
+  had them in a row). The reading and focus order is the same either way.
 - The open menu of a dropdown is Material's own, not Bifrost's, and a
   dropdown's chosen value ends in an ellipsis at 320 px with doubled text
   where it used to be clipped.

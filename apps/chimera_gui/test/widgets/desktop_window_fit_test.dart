@@ -55,6 +55,11 @@ Future<void> _cipher(WidgetTester tester, _Flow flow, String locale) async {
   await tester.enterText(flow.control('key'), 'LEMON');
 }
 
+/// Base64 decoding's text path (`app_test.dart`): text; then submit, Copy
+/// and Save.
+Future<void> _base64Text(WidgetTester tester, _Flow flow, String locale) =>
+    tester.enterText(flow.control('input'), 'T2zDoSDwn5GL');
+
 /// Base64 encoding's binary path (`app_test.dart`): a file; then submit,
 /// Copy and Save.
 Future<void> _base64File(WidgetTester tester, _Flow flow, String locale) async {
@@ -104,6 +109,16 @@ final List<_Flow> _flows = [
       cipherEncodeClipboardWriter: _copied,
     ),
     _cipher,
+    ['submit', 'copy', 'save'],
+  ),
+  _Flow(
+    'base64-decode',
+    (locale) => ChimeraApp(
+      localeTag: locale,
+      initialLocation: '/base64/decode',
+      base64DecodeClipboardWriter: _copied,
+    ),
+    _base64Text,
     ['submit', 'copy', 'save'],
   ),
   _Flow(
