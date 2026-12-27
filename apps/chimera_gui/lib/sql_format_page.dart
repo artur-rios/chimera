@@ -229,7 +229,7 @@ final class _SqlFormatPageState extends State<SqlFormatPage> {
   Widget build(BuildContext context) {
     return ToolPage(
       title: _message('sqlFormat.pageTitle'),
-      maxWidth: 960,
+      maxWidth: BifrostSizes.readingMax,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

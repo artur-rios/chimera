@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_gui/app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,7 +56,7 @@ void main() {
   ) async {
     await pumpPage(tester, size: const Size(1440, 900));
 
-    expect(tester.getSize(control('input')).width, 960);
+    expect(tester.getSize(control('input')).width, BifrostSizes.readingMax);
   });
 
   testWidgets('GivenAResult_WhenItIsShown_ThenItSitsInAResultPanelInTheMono', (

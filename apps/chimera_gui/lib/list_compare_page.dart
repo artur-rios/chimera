@@ -393,7 +393,7 @@ final class _ListComparePageState extends State<ListComparePage> {
   Widget build(BuildContext context) {
     return ToolPage(
       title: _message('listCompare.pageTitle'),
-      maxWidth: 960,
+      maxWidth: BifrostSizes.readingMax,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 720;

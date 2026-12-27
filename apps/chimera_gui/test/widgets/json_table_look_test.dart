@@ -76,7 +76,7 @@ void main() {
   ) async {
     await pumpPage(tester, size: const Size(1440, 900));
 
-    expect(tester.getSize(control('input')).width, 960);
+    expect(tester.getSize(control('input')).width, BifrostSizes.readingMax);
   });
 
   testWidgets(

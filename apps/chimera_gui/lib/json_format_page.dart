@@ -225,7 +225,7 @@ final class _JsonFormatPageState extends State<JsonFormatPage> {
   Widget build(BuildContext context) {
     return ToolPage(
       title: _message('jsonFormat.pageTitle'),
-      maxWidth: 960,
+      maxWidth: BifrostSizes.readingMax,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

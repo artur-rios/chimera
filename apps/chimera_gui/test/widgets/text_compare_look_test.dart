@@ -81,7 +81,10 @@ void main() {
   ) async {
     await pumpPage(tester, size: const Size(1440, 900));
 
-    expect(tester.getSize(control('granularity')).width, 960);
+    expect(
+      tester.getSize(control('granularity')).width,
+      BifrostSizes.readingMax,
+    );
   });
 
   // Two columns from 720 px of content (a 768 px window, less its two

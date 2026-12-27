@@ -439,7 +439,7 @@ final class _TextComparePageState extends State<TextComparePage> {
   Widget build(BuildContext context) {
     return ToolPage(
       title: _message('textCompare.pageTitle'),
-      maxWidth: 960,
+      maxWidth: BifrostSizes.readingMax,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 720;

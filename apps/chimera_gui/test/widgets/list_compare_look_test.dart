@@ -66,7 +66,7 @@ void main() {
     expect(
       tester.getTopRight(control('right-input')).dx -
           tester.getTopLeft(control('left-input')).dx,
-      960,
+      BifrostSizes.readingMax,
     );
   });
 

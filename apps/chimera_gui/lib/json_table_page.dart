@@ -116,7 +116,7 @@ final class _JsonTablePageState extends State<JsonTablePage> {
   Widget build(BuildContext context) {
     return ToolPage(
       title: _message('jsonTable.pageTitle'),
-      maxWidth: 960,
+      maxWidth: BifrostSizes.readingMax,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
