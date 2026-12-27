@@ -366,7 +366,7 @@ final class _JwtInspectPageState extends State<JwtInspectPage> {
                     if (output.verification ==
                         JwtVerificationStatus.failed) ...<Widget>[
                       const SizedBox(height: BifrostSpace.s8),
-                      WarningLine(
+                      FailureLine(
                         child: Semantics(
                           liveRegion: true,
                           child: Text(

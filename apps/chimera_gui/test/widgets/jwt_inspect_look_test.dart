@@ -7,8 +7,8 @@ import '../support/page_look.dart';
 
 /// The JWT inspection page drawn from the shared pieces (plan Task 6): what its
 /// behaviour tests (`jwt_inspect_test.dart`) do not pin. Its decoded parts,
-/// which had no panel, now sit in one, and its untrusted notice is a warning
-/// line.
+/// which had no panel, now sit in one, and its untrusted notice, a failed
+/// signature check, is a failure line.
 void main() {
   Finder control(String name) => find.byKey(Key('jwt-inspect-$name'));
 
@@ -129,12 +129,12 @@ void main() {
   );
 
   testWidgets(
-    'GivenAnUntrustedToken_WhenInspected_ThenItsNoticeIsAWarningLineWithoutAWeight',
+    'GivenAnUntrustedToken_WhenInspected_ThenItsNoticeIsAFailureLineWithoutAWeight',
     (tester) async {
       await pumpPage(tester);
       await showResult(tester);
 
-      expectWarningLine(tester, control('untrusted'));
+      expectFailureLine(tester, control('untrusted'));
     },
   );
 
