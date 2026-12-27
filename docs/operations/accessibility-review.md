@@ -828,3 +828,88 @@ restoration, invalid data, missing catalog coverage, read/write failures, rapid
 selection ordering, large text, and zero network access. Chromium, Firefox,
 WebKit, and native Safari cover the same persistent-language journey. No
 automated UC-43 accessibility finding remains open.
+
+## Bifrost Redesign of the Shell
+
+- Branch: `feature/bifrost-redesign`
+- Date: 2026-12-27
+- Targets: shared Flutter web, Windows, and Linux interface
+- Locales: English and Brazilian Portuguese
+- Review: automated checks only, run by the author of the change; no manual
+  review has been done
+
+This change moves the whole GUI onto the Bifrost design system: the theme, the
+page frame of all 52 tools, the result panels, home, the two confirmations, the
+icons and the window titles. It changes no text, route, flow or semantics node;
+what it adds is a look, one theme choice (System, now the default) and the
+glyphs that mark a failure or a warning besides colour. The entries above
+describe each surface as it was first reviewed; where one of them says the
+theme is light or dark with light as the default (UC-42), this entry supersedes
+it.
+
+### What was checked, and by what
+
+- Colour contrast: `test/contrast_test.dart` computes every colour pair the
+  shared pieces compose (words 4.5:1, glyphs and edges 3:1, WCAG 2.2 AA) in
+  both themes, from the widgets that draw them, and the text compare and JSON
+  table fills. Flutter's `textContrastGuideline` also runs in the page tests
+  that already used it.
+- Tap targets: Flutter's `androidTapTargetGuideline` and
+  `labeledTapTargetGuideline` run in the page tests (25 and 27 test files),
+  in both locales, and in tall-window tests added where the taller page bar
+  pushes a control out of the 800 x 600 test window (the guideline skips a
+  control cut by the window's edge, so those tests also assert that every
+  control is whole in view).
+- Semantics: the pages' existing semantics tests pass unchanged, and the look
+  tests assert that the shared pieces add no node (a failure or warning glyph
+  is excluded from semantics, the result panel and the page frame add none),
+  that the brand mark on home is excluded and the name stays the header, and
+  that a dropdown still reads as one button named by its label and value.
+- Reflow and large text: every page opens at 320 px with text at twice its
+  size without overflow, and the capture harness
+  (`apps/chimera_gui/tool/screenshots`) records a layout overflow, any other
+  exception and any subject outside its window for every state in both
+  themes at 360, 768 and 1440 px and a few at 320 x 568 with doubled text; the
+  final run recorded no overflow and no exception. It listed 36 captures whose
+  result lies below the first screen of the window (a picture shows a page
+  from its top); that is the picture's frame, not a layout fault, and the
+  small-window captures, which scroll to their subject, listed none.
+- Keyboard: focus order tests on each page are unchanged, and home's Tab walk
+  is pinned at 55 stops (the System segment is the one new stop).
+- Browser: the controller ran the Playwright suites in Chromium, Firefox and
+  WebKit (they find controls by accessible name and role and pin Tab orders)
+  and `accessibility-performance` at the task heads; their numbers at the
+  final head are in the pull request.
+
+### What was not done
+
+- No manual screen-reader pass (NVDA, Narrator, Orca, VoiceOver or TalkBack),
+  on any of the three targets.
+- No check on a real device or a real phone, and no check with the operating
+  system's own high-contrast, forced-colours or reduced-motion modes.
+- No review of how the bold-text or text-size settings of each operating
+  system draw the pages beyond the widget tests (home's heading is measured
+  with the bold weight, and tested).
+- Colour contrast was computed for the colours the app composes in the test
+  environment; it was not measured on a screen.
+
+### Differences a reviewer must know
+
+- Below 600 px the two confirmations (apply an update, clean build artifacts)
+  open as a sheet from the bottom, and the route is announced "Dialog" where
+  it was announced "Alert". At 320 px with text at twice its size the sheet
+  fills the window, so there is no barrier to tap; Cancel, Escape and a drag
+  down all cancel, and focus returns to the opener.
+- Home's Tab walk is 55 stops where it was 54: the theme control has a third
+  segment, System.
+- A long page title takes two lines in a phone-width window instead of being
+  cut with an ellipsis, so the bar is taller there and, at larger text, taller
+  still.
+- On the update and clean pages the first action becomes tonal once the
+  follow-up action shows, so the tonal button reads close to a disabled one in
+  the light theme.
+- The open menu of a dropdown is Material's own, not Bifrost's, and a
+  dropdown's chosen value ends in an ellipsis at 320 px with doubled text
+  where it used to be clipped.
+- Not reviewed here and left to the owner: the sentence under the theme
+  control still says "light or dark".
