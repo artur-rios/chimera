@@ -174,4 +174,60 @@ void main() {
       );
     },
   );
+
+  // The update page takes the keyboard focus when it opens, as it did
+  // before the redesign, so that on the desktop an arrow key moves into the
+  // page at once (pinned on the page by `update_look_test.dart`).
+  for (final autofocus in [true, false]) {
+    testWidgets(
+      'GivenAutofocus${autofocus}_WhenAToolPageOpens_Then${autofocus ? 'ANodeAroundItsScrollViewHoldsTheFocus' : 'TheRouteHoldsTheFocus'}',
+      (tester) async {
+        await pumpAt(
+          tester,
+          const Size(768, 1024),
+          ToolPage(title: title, autofocus: autofocus, child: column()),
+        );
+        final opened = FocusManager.instance.primaryFocus!;
+
+        if (autofocus) {
+          expect(opened, isNot(isA<FocusScopeNode>()));
+          final holder = opened.context!.widget;
+          expect(holder, isA<Focus>());
+          expect(
+            find.descendant(
+              of: find.byWidget(holder),
+              matching: find.byType(SingleChildScrollView),
+            ),
+            findsOneWidget,
+            reason: 'the focused node holds the page\'s scroll view',
+          );
+        } else {
+          expect(opened, isA<FocusScopeNode>());
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenAutofocus_WhenFocusIsCounted_ThenTheFrameAddsOnlyThePagesOwnNode',
+    (tester) async {
+      int focusables() => FocusManager.instance.rootScope.traversalDescendants
+          .where((node) => node.canRequestFocus && !node.skipTraversal)
+          .length;
+
+      await pumpAt(
+        tester,
+        const Size(768, 1024),
+        ToolPage(title: title, child: column()),
+      );
+      final framed = focusables();
+      await pumpAt(
+        tester,
+        const Size(768, 1024),
+        ToolPage(title: title, autofocus: true, child: column()),
+      );
+
+      expect(focusables(), framed + 1);
+    },
+  );
 }

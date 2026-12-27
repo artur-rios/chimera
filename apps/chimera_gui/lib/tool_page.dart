@@ -12,13 +12,14 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// [child] is the page's own column (its `FocusTraversalGroup` when it has
 /// one), untouched: the frame adds no focusable, no semantics node and no
-/// second scroll view.
+/// second scroll view, unless the page asks for [autofocus].
 class ToolPage extends StatelessWidget {
   const ToolPage({
     required this.title,
     required this.child,
     this.maxWidth = 720,
     this.leading,
+    this.autofocus = false,
     super.key,
   });
 
@@ -35,6 +36,12 @@ class ToolPage extends StatelessWidget {
   /// A button before the title (the type-periodic page's home button).
   final Widget? leading;
 
+  /// Whether the page takes the keyboard focus when it opens (the update
+  /// page, as before the redesign): a focus node around the page's scroll
+  /// view, focused at once, so that on the desktop an arrow key moves into
+  /// the page without a Tab first. It is the one focusable the frame adds.
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: bifrostPageBar(
@@ -42,19 +49,24 @@ class ToolPage extends StatelessWidget {
       AppBar(title: Text(title), leading: leading),
     ),
     body: SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.bifrostPageInset,
-          vertical: BifrostSpace.s24,
-        ),
-        child: Align(
-          alignment: AlignmentDirectional.topStart,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: child,
+      child: _focused(
+        SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.bifrostPageInset,
+            vertical: BifrostSpace.s24,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: child,
+            ),
           ),
         ),
       ),
     ),
   );
+
+  Widget _focused(Widget page) =>
+      autofocus ? Focus(autofocus: true, child: page) : page;
 }
