@@ -6,6 +6,8 @@ import 'package:chimera_gui/tool_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/page_look.dart';
+
 /// The URL encoding page drawn from the shared pieces (plan Task 4): what
 /// its behaviour tests (`url_encode_test.dart`) do not pin.
 void main() {
@@ -175,4 +177,37 @@ void main() {
       },
     );
   }
+
+  // The guideline sweep (plan Task 8): in `url_encode_test.dart`'s
+  // accessibility test, at the default 800 x 600 window, the copy and save
+  // buttons sit below the fold (y 728 and 784), where the tap-target
+  // guidelines skip them, before the redesign as after. A window tall
+  // enough for the whole page measures every control.
+  testWidgets(
+    'GivenATallWindow_WhenAResultIsShown_ThenEveryControlIsWholeAndTheTapTargetGuidelinesPass',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await pumpPage(tester, size: const Size(800, 1200));
+        await encode(tester);
+
+        expectWholeInView(tester, {
+          for (final name in [
+            'input',
+            'file',
+            'paste',
+            'mode',
+            'submit',
+            'copy',
+            'save',
+          ])
+            name: control(name),
+        });
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
 }

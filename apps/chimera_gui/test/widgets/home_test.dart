@@ -674,6 +674,41 @@ void main() {
       expect(tester.getSize(chevron), Size.square(size));
     },
   );
+
+  // The guideline sweep (plan Task 8): in `app_test.dart`'s accessible-shell
+  // test, at the default 800 x 600 window, all but the first rows of tools
+  // and both preference panels sit below the fold, where the tap-target
+  // guidelines skip them, before the redesign as after. A window tall
+  // enough for the whole of home measures every control.
+  testWidgets(
+    'GivenATallWindow_WhenHomeIsDrawn_ThenEveryControlIsWholeAndTheTapTargetGuidelinesPass',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await pumpHome(tester, size: const Size(800, 2400));
+        final window = Offset.zero & const Size(800, 2400);
+
+        for (final key in [
+          for (final (key, _) in tools) key,
+          'theme-selector',
+          'language-selector',
+        ]) {
+          final target = find.byKey(Key(key));
+          expect(target, findsOneWidget, reason: key);
+          final rect = tester.getRect(target);
+          expect(
+            window.intersect(rect),
+            rect,
+            reason: '$key is whole in the window',
+          );
+        }
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
 }
 
 /// The contrast ratio of two opaque colours (WCAG 2.2).
