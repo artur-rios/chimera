@@ -19,15 +19,17 @@ void main() {
   /// that clears them; the list shrinks as the pages are restyled, to the
   /// one file whose exceptions are named and bounded.
   const allowed = <String, ({String reason, Map<String, int?> may})>{
-    // Bounded to primaryActionStyle's one ButtonStyle: a second one, or any
-    // other way of restyling by hand, in the file every page draws from is
-    // caught as anywhere else.
+    // Bounded to the one ButtonStyle primaryActionStyle and
+    // tonalActionStyle share: a second one, or any other way of restyling
+    // by hand, in the file every page draws from is caught as anywhere else.
     'lib/look.dart': (
       reason:
           'primaryActionStyle builds the ButtonStyle of the filled button '
-          'for an ElevatedButton, each property read from the theme state by '
-          "state (the theme's filled style leaves its enabled fill and label "
-          "to FilledButton's defaults); no value is typed",
+          'for an ElevatedButton, and tonalActionStyle that of the elevated '
+          'button for a FilledButton, through one builder, each property '
+          'read from the theme state by state (a theme style leaves its '
+          "enabled fill and label to the button's defaults); no value is "
+          'typed',
       may: {'a ButtonStyle built by hand': 1},
     ),
   };

@@ -142,6 +142,11 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
           const SizedBox(height: BifrostSpace.s16),
           FilledButton(
             key: const Key('dotnet-clean-preview'),
+            // One primary per view (ruling C35): the primary while it is
+            // the only action, the theme's tonal one once delete shows.
+            style: _preview?.paths.isNotEmpty ?? false
+                ? tonalActionStyle(context)
+                : null,
             onPressed: _busy ? null : _scan,
             child: Text(_message('preview')),
           ),

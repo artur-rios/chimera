@@ -188,7 +188,11 @@ final class _UpdatePageState extends State<UpdatePage> {
           const SizedBox(height: BifrostSpace.s24),
           ElevatedButton.icon(
             key: const Key('update-check-action'),
-            style: primaryActionStyle(context),
+            // One primary per view (ruling C35): the primary while it is
+            // the only action, the theme's tonal one once install shows.
+            style: _availableRelease != null && widget.applier != null
+                ? null
+                : primaryActionStyle(context),
             onPressed: _checking || _applying || _updatePending ? null : _check,
             icon: const Icon(Icons.system_update_alt),
             label: Text(

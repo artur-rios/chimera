@@ -284,6 +284,109 @@ void main() {
     }
   });
 
+  // Ruling C35: a two-step page's first action, a FilledButton, steps back
+  // to the tonal look once its follow-up (the primary) is shown.
+  group('tonalActionStyle', () {
+    const elevated = Key('elevated');
+    const filled = Key('filled');
+
+    Future<void> pumpPair(
+      WidgetTester tester,
+      ThemeData theme, {
+      required bool enabled,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ElevatedButton(
+                  key: elevated,
+                  onPressed: enabled ? () {} : null,
+                  child: const Text('Go'),
+                ),
+                Builder(
+                  builder: (context) => FilledButton(
+                    key: filled,
+                    style: tonalActionStyle(context),
+                    onPressed: enabled ? () {} : null,
+                    child: const Text('Go'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, Object?> drawn(WidgetTester tester, Key key) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(of: find.byKey(key), matching: find.byType(Material))
+            .first,
+      );
+      final ink = tester.widget<InkWell>(
+        find.descendant(of: find.byKey(key), matching: find.byType(InkWell)),
+      );
+      return {
+        'color': material.color,
+        'elevation': material.elevation,
+        'shadowColor': material.shadowColor,
+        'surfaceTintColor': material.surfaceTintColor,
+        'shape': material.shape,
+        'label': tester
+            .widget<DefaultTextStyle>(
+              find
+                  .ancestor(
+                    of: find.descendant(
+                      of: find.byKey(key),
+                      matching: find.text('Go'),
+                    ),
+                    matching: find.byType(DefaultTextStyle),
+                  )
+                  .first,
+            )
+            .style,
+        'size': tester.getSize(find.byKey(key)),
+        for (final state in [
+          WidgetState.hovered,
+          WidgetState.focused,
+          WidgetState.pressed,
+        ])
+          'overlay $state': ink.overlayColor?.resolve({state}),
+      };
+    }
+
+    for (final MapEntry(key: name, value: theme) in themes.entries) {
+      for (final enabled in [true, false]) {
+        testWidgets(
+          'Given${name}Theme${enabled ? 'Enabled' : 'Disabled'}_WhenAFilledButtonTakesTheStyle_ThenItDrawsAsTheThemesElevatedButton',
+          (tester) async {
+            await pumpPair(tester, theme, enabled: enabled);
+
+            expect(drawn(tester, filled), drawn(tester, elevated));
+          },
+        );
+      }
+
+      testWidgets(
+        'Given${name}Theme_WhenAFilledButtonTakesTheStyle_ThenItIsNotThePrimaryFill',
+        (tester) async {
+          await pumpPair(tester, theme, enabled: true);
+
+          expect(
+            drawn(tester, filled)['color'],
+            isNot(theme.colorScheme.primary),
+          );
+        },
+      );
+    }
+  });
+
   group('FailureLine and WarningLine', () {
     const host = Key('host');
 

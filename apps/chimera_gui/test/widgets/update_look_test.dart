@@ -96,23 +96,34 @@ void main() {
       },
     );
 
-    // Install, a FilledButton since its first release, has the primary
-    // look of its own: once a release is found the page shows two primary
-    // actions, check above install (the owner's list says so).
+    // Ruling C35, one primary per view: once a release is found, install
+    // (a FilledButton since its first release) is the primary action and
+    // check steps back to the theme's tonal ElevatedButton.
     testWidgets(
-      'Given${brightness.name}Theme_WhenAnUpdateIsFound_ThenInstallHasThePrimaryLookToo',
+      'Given${brightness.name}Theme_WhenAnUpdateIsFound_ThenInstallIsThePrimaryAndCheckTheTonalOne',
       (tester) async {
         await pumpPage(tester, brightness: brightness);
+        final theme = Theme.of(tester.element(control('check-action')));
+        expect(
+          fill(tester, control('check-action')),
+          theme.colorScheme.primary,
+          reason: 'alone, check is the primary',
+        );
+
         await check(tester);
-        final scheme = Theme.of(tester.element(control('check-action')));
 
         expect(
           fill(tester, control('apply-action')),
-          scheme.colorScheme.primary,
+          theme.colorScheme.primary,
         );
         expect(
           fill(tester, control('check-action')),
-          scheme.colorScheme.primary,
+          theme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
+          reason: "the theme's own ElevatedButton, Bifrost's tonal one",
+        );
+        expect(
+          fill(tester, control('check-action')),
+          isNot(theme.colorScheme.primary),
         );
       },
     );

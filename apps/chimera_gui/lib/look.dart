@@ -18,69 +18,83 @@ import 'package:material_ui/material_ui.dart';
 /// tonal fill, the text colour, an accent overlay invisible on the accent).
 /// So each property resolves, state by state, as a `FilledButton` resolves
 /// it: the filled-button theme first, then `FilledButton`'s defaults.
-ButtonStyle primaryActionStyle(BuildContext context) =>
-    const _FilledButtonLook().styleIn(context);
+ButtonStyle primaryActionStyle(BuildContext context) => _resolvedStyle(
+  const _FilledButtonLook().themeStyleOf(context),
+  const _FilledButtonLook().defaultStyleOf(context),
+);
+
+/// The look of a two-step page's first action once its follow-up is shown
+/// (ruling C35, one primary per view): the theme's tonal `ElevatedButton`,
+/// for the `FilledButton` the page keeps (the clean page's preview, while
+/// its delete button is the primary under it). Read from the theme above
+/// [context] in every state, as [primaryActionStyle] is: the
+/// elevated-button theme first, then `ElevatedButton`'s defaults.
+ButtonStyle tonalActionStyle(BuildContext context) => _resolvedStyle(
+  const _ElevatedButtonLook().themeStyleOf(context),
+  const _ElevatedButtonLook().defaultStyleOf(context),
+);
 
 /// A `FilledButton` that is never put in the tree: it reads the two layers
 /// a `FilledButton` resolves its look from, its theme's style and its
 /// defaults, which only a button can read.
 final class _FilledButtonLook extends FilledButton {
   const _FilledButtonLook() : super(onPressed: null, child: null);
+}
 
-  // The one named exception to the one rule (`test/look_guard_test.dart`):
-  // a `ButtonStyle` built here, every property of which is the filled
-  // button's own, read from the theme; no value is typed.
-  ButtonStyle styleIn(BuildContext context) {
-    final theme = themeStyleOf(context);
-    final defaults = defaultStyleOf(context);
+/// An `ElevatedButton` that is never put in the tree, for the same reason.
+final class _ElevatedButtonLook extends ElevatedButton {
+  const _ElevatedButtonLook() : super(onPressed: null, child: null);
+}
 
-    // A property as a FilledButton resolves it in each state: its theme's
-    // value for that state, else its default's.
-    WidgetStateProperty<T?> filled<T>(
-      WidgetStateProperty<T?>? Function(ButtonStyle? style) property,
-    ) => WidgetStateProperty.resolveWith(
+// The one named exception to the one rule (`test/look_guard_test.dart`): a
+// `ButtonStyle` built here, every property of which is one kind of button's
+// own, read from the theme; no value is typed.
+ButtonStyle _resolvedStyle(ButtonStyle? theme, ButtonStyle defaults) {
+  // A property as the button resolves it in each state: its theme's value
+  // for that state, else its default's.
+  WidgetStateProperty<T?> resolved<T>(
+    WidgetStateProperty<T?>? Function(ButtonStyle? style) property,
+  ) => WidgetStateProperty.resolveWith(
+    (states) =>
+        property(theme)?.resolve(states) ?? property(defaults)?.resolve(states),
+  );
+
+  return ButtonStyle(
+    textStyle: resolved((s) => s?.textStyle),
+    backgroundColor: resolved((s) => s?.backgroundColor),
+    foregroundColor: resolved((s) => s?.foregroundColor),
+    overlayColor: resolved((s) => s?.overlayColor),
+    shadowColor: resolved((s) => s?.shadowColor),
+    surfaceTintColor: resolved((s) => s?.surfaceTintColor),
+    elevation: resolved((s) => s?.elevation),
+    padding: resolved((s) => s?.padding),
+    minimumSize: resolved((s) => s?.minimumSize),
+    fixedSize: resolved((s) => s?.fixedSize),
+    maximumSize: resolved((s) => s?.maximumSize),
+    // As ButtonStyleButton resolves a button's icon: the theme's icon
+    // colour, then the theme's foreground (Bifrost's disabled label colour),
+    // then the defaults' icon and foreground colours.
+    iconColor: WidgetStateProperty.resolveWith(
       (states) =>
-          property(theme)?.resolve(states) ??
-          property(defaults)?.resolve(states),
-    );
-
-    return ButtonStyle(
-      textStyle: filled((s) => s?.textStyle),
-      backgroundColor: filled((s) => s?.backgroundColor),
-      foregroundColor: filled((s) => s?.foregroundColor),
-      overlayColor: filled((s) => s?.overlayColor),
-      shadowColor: filled((s) => s?.shadowColor),
-      surfaceTintColor: filled((s) => s?.surfaceTintColor),
-      elevation: filled((s) => s?.elevation),
-      padding: filled((s) => s?.padding),
-      minimumSize: filled((s) => s?.minimumSize),
-      fixedSize: filled((s) => s?.fixedSize),
-      maximumSize: filled((s) => s?.maximumSize),
-      // As ButtonStyleButton resolves a FilledButton's icon: the theme's
-      // icon colour, then the theme's foreground (Bifrost's disabled label
-      // colour), then the defaults' icon and foreground colours.
-      iconColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            theme?.iconColor?.resolve(states) ??
-            theme?.foregroundColor?.resolve(states) ??
-            defaults.iconColor?.resolve(states) ??
-            defaults.foregroundColor?.resolve(states),
-      ),
-      iconSize: filled((s) => s?.iconSize),
-      side: filled((s) => s?.side),
-      shape: filled((s) => s?.shape),
-      mouseCursor: filled((s) => s?.mouseCursor),
-      iconAlignment: theme?.iconAlignment ?? defaults.iconAlignment,
-      visualDensity: theme?.visualDensity ?? defaults.visualDensity,
-      tapTargetSize: theme?.tapTargetSize ?? defaults.tapTargetSize,
-      animationDuration: theme?.animationDuration ?? defaults.animationDuration,
-      enableFeedback: theme?.enableFeedback ?? defaults.enableFeedback,
-      alignment: theme?.alignment ?? defaults.alignment,
-      splashFactory: theme?.splashFactory ?? defaults.splashFactory,
-      backgroundBuilder: theme?.backgroundBuilder ?? defaults.backgroundBuilder,
-      foregroundBuilder: theme?.foregroundBuilder ?? defaults.foregroundBuilder,
-    );
-  }
+          theme?.iconColor?.resolve(states) ??
+          theme?.foregroundColor?.resolve(states) ??
+          defaults.iconColor?.resolve(states) ??
+          defaults.foregroundColor?.resolve(states),
+    ),
+    iconSize: resolved((s) => s?.iconSize),
+    side: resolved((s) => s?.side),
+    shape: resolved((s) => s?.shape),
+    mouseCursor: resolved((s) => s?.mouseCursor),
+    iconAlignment: theme?.iconAlignment ?? defaults.iconAlignment,
+    visualDensity: theme?.visualDensity ?? defaults.visualDensity,
+    tapTargetSize: theme?.tapTargetSize ?? defaults.tapTargetSize,
+    animationDuration: theme?.animationDuration ?? defaults.animationDuration,
+    enableFeedback: theme?.enableFeedback ?? defaults.enableFeedback,
+    alignment: theme?.alignment ?? defaults.alignment,
+    splashFactory: theme?.splashFactory ?? defaults.splashFactory,
+    backgroundBuilder: theme?.backgroundBuilder ?? defaults.backgroundBuilder,
+    foregroundBuilder: theme?.foregroundBuilder ?? defaults.foregroundBuilder,
+  );
 }
 
 /// A failure under a page's action or in its result: the error glyph,

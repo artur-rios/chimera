@@ -77,12 +77,17 @@ final class _Form {
 enum _Refused { disabled, absent }
 
 final class _CleanGateway implements DotnetCleanGateway {
+  _CleanGateway({
+    this.paths = const ['Chimera.Sample/bin', 'Chimera.Sample/obj'],
+  });
+
+  /// The directories the scan finds, under the root.
+  final List<String> paths;
   @override
   Future<String> resolveRoot(String? root) async => '/work/src';
   @override
   Future<List<String>> discover(String root) async => [
-    '$root/Chimera.Sample/bin',
-    '$root/Chimera.Sample/obj',
+    for (final path in paths) '$root/$path',
   ];
   @override
   Future<void> validateRoot(String root) async {}
@@ -434,6 +439,77 @@ void main() {
   }
 
   group('dotnet clean', () {
+    Color? fill(WidgetTester tester, String key) => tester
+        .widget<Material>(
+          find.descendant(of: _key(key), matching: find.byType(Material)).first,
+        )
+        .color;
+
+    // Ruling C35, one primary per view: preview is the primary until the
+    // delete button (the primary) is shown under it, then it steps back to
+    // the theme's tonal ElevatedButton; a preview with nothing to delete
+    // leaves it the primary.
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'Given${brightness.name}Theme_WhenAPreviewShowsTheDeleteButton_ThenDeleteIsThePrimaryAndPreviewTheTonalOne',
+        (tester) async {
+          await pumpLook(
+            tester,
+            MaterialApp(
+              theme: ChimeraTheme.light(),
+              darkTheme: ChimeraTheme.dark(),
+              home: forms['dotnet clean']!.page(supported: true),
+            ),
+            brightness: brightness,
+          );
+          final theme = Theme.of(tester.element(_key('dotnet-clean-preview')));
+          expect(
+            fill(tester, 'dotnet-clean-preview'),
+            theme.colorScheme.primary,
+            reason: 'alone, preview is the primary',
+          );
+
+          await tapInView(tester, _key('dotnet-clean-preview'));
+
+          expect(
+            fill(tester, 'dotnet-clean-delete'),
+            theme.colorScheme.primary,
+          );
+          expect(
+            fill(tester, 'dotnet-clean-preview'),
+            theme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
+            reason: "the theme's own ElevatedButton, Bifrost's tonal one",
+          );
+          expect(
+            fill(tester, 'dotnet-clean-preview'),
+            isNot(theme.colorScheme.primary),
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenAPreviewWithNothingToDelete_WhenShown_ThenPreviewStaysThePrimary',
+      (tester) async {
+        await pumpLook(
+          tester,
+          MaterialApp(
+            theme: ChimeraTheme.light(),
+            home: DotnetCleanPage(
+              catalog: _catalog,
+              localeTag: 'en',
+              service: DotnetCleanService(_CleanGateway(paths: const [])),
+            ),
+          ),
+        );
+        final theme = Theme.of(tester.element(_key('dotnet-clean-preview')));
+        await tapInView(tester, _key('dotnet-clean-preview'));
+
+        expect(_key('dotnet-clean-delete'), findsNothing);
+        expect(fill(tester, 'dotnet-clean-preview'), theme.colorScheme.primary);
+      },
+    );
+
     testWidgets(
       'GivenAPreview_WhenShown_ThenItsPathsAreMonoInAResultPanelAboveTheDeleteButton',
       (tester) async {
