@@ -18,6 +18,27 @@ const _compilerLine =
     '/work/src/Chimera.Sample/Program.cs(12,9): error CS0103: The name '
     "'Consol' does not exist in the current context\n";
 
+/// What the real core services answer for a run the user cancelled before
+/// it began: they return before they touch the runner, the discovery or the
+/// workspace, so nothing is run and these stand-ins are never called. The
+/// pages treat a cancel as plain by its message key, typed again in each
+/// page; the cancelled runs below return these results, so a key the core
+/// renames is caught here and not by a status drawn as a failure.
+class _NeverCalled extends Fake
+    implements NativeCommandRunner, ProjectDiscovery, DotnetTestWorkspace {}
+
+Future<ChimeraResult<DotnetBuildOutput>> _buildCancelledByTheCore() =>
+    DotnetBuildService(runner: _NeverCalled(), discovery: _NeverCalled()).build(
+      const DotnetBuildRequest(),
+      cancellation: OperationCancellation()..cancel(),
+    );
+
+Future<ChimeraResult<DotnetTestOutput>> _testCancelledByTheCore() =>
+    DotnetTestService(runner: _NeverCalled(), workspace: _NeverCalled()).test(
+      const DotnetTestRequest(),
+      cancellation: OperationCancellation()..cancel(),
+    );
+
 /// One of the two pages that run a .NET tool and show its console output,
 /// as its look test needs it.
 final class _RunPage {
@@ -75,6 +96,23 @@ final class _RunPage {
 /// their behaviour tests (`dotnet_build_test.dart`, `dotnet_test_test.dart`)
 /// do not pin.
 void main() {
+  test(
+    'GivenACancelledRun_WhenTheCoreAnswers_ThenItsFailureIsTheCancelCodeAndKey',
+    () async {
+      final build = await _buildCancelledByTheCore() as ChimeraFailure;
+      final test = await _testCancelledByTheCore() as ChimeraFailure;
+
+      expect(
+        (build.code, build.messageKey),
+        ('dotnet.cancelled', 'error.dotnet.cancelled'),
+      );
+      expect(
+        (test.code, test.messageKey),
+        ('dotnet.cancelled', 'error.dotnet.testCancelled'),
+      );
+    },
+  );
+
   const catalog = MessageCatalog();
 
   final pages = <String, _RunPage>{
@@ -87,13 +125,7 @@ void main() {
             builder: (request, {cancellation, onDiagnostic}) async {
               onDiagnostic?.call(_compilerLine);
               await gate;
-              if (cancels) {
-                return const ChimeraFailure<DotnetBuildOutput>(
-                  kind: FailureKind.processing,
-                  code: 'dotnet.cancelled',
-                  messageKey: 'error.dotnet.cancelled',
-                );
-              }
+              if (cancels) return _buildCancelledByTheCore();
               if (succeeds) {
                 return const ChimeraSuccess<DotnetBuildOutput>(
                   DotnetBuildOutput(
@@ -128,13 +160,7 @@ void main() {
             tester: (request, {cancellation, onDiagnostic}) async {
               onDiagnostic?.call(_compilerLine);
               await gate;
-              if (cancels) {
-                return const ChimeraFailure<DotnetTestOutput>(
-                  kind: FailureKind.processing,
-                  code: 'dotnet.cancelled',
-                  messageKey: 'error.dotnet.testCancelled',
-                );
-              }
+              if (cancels) return _testCancelledByTheCore();
               if (succeeds) {
                 return const ChimeraSuccess<DotnetTestOutput>(
                   DotnetTestOutput(
