@@ -56,6 +56,14 @@ void main() {
     'a rounded shape of its own': RegExp(r'\bRoundedRectangleBorder\s*\('),
     'a decorated box of its own': RegExp(r'\bBoxDecoration\s*\('),
     'a shape decoration of its own': RegExp(r'\bShapeDecoration\s*\('),
+    // The same pieces as a dot shorthand (`borderRadius: .circular(8)`,
+    // `border: .all(…)`, `fontWeight: .bold`): the context type names the
+    // class, so the patterns above never see it. Not `alignment: .center`
+    // or `padding: .all(8)`, which are no piece of the shared look.
+    'a border, radius, shape, decoration or weight as a dot shorthand': RegExp(
+      r'\b(?:border|borderRadius|shape|decoration|fontWeight|style)'
+      r'\s*:\s*(?:const\s+)?\.\s*\w',
+    ),
     // Words take their style from the theme, a failure or warning line, or
     // monoOf; not `DefaultTextStyle(` or a theme's `textTheme` slot.
     'a text style of its own': RegExp(r'\bTextStyle\s*\('),
@@ -106,6 +114,9 @@ void main() {
     ];
   }
 
+  const _shorthand =
+      'a border, radius, shape, decoration or weight as a dot shorthand';
+
   test('GivenEachHandMadePiece_WhenItIsWritten_ThenAPatternCatchesIt', () {
     const samples = <(String, String)>[
       ('an input outline of its own', 'border: const OutlineInputBorder(),'),
@@ -120,6 +131,12 @@ void main() {
       ('a shape decoration of its own', 'ShapeDecoration(shape: s, color: c)'),
       ('a text style of its own', 'style: TextStyle(color: error),'),
       ('a font weight of its own', 'fontWeight: FontWeight.bold,'),
+      (_shorthand, 'borderRadius: .circular(8),'),
+      (_shorthand, 'border: .all(color: outline),'),
+      (_shorthand, 'fontWeight: .bold,'),
+      (_shorthand, 'decoration: const .new(color: c),'),
+      (_shorthand, 'shape: .new(),'),
+      (_shorthand, 'style: .new(color: error),'),
       ('a Scaffold of its own', 'Widget build(BuildContext c) => Scaffold('),
       ('an AppBar of its own', 'appBar: AppBar(title: Text(title)),'),
     ];
@@ -148,6 +165,13 @@ void main() {
       'decoration: InputDecoration(labelText: label),',
       'side: BorderSide(color: c),',
       'BorderRadius.all(r)',
+      'alignment: .center,',
+      'padding: .all(8),',
+      'margin: const .symmetric(horizontal: 8),',
+      'crossAxisAlignment: .stretch,',
+      'mainAxisSize: .min,',
+      'borderRadius: BifrostRadius.all,',
+      'shape: shape,',
     ];
 
     expect(

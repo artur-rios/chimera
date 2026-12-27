@@ -41,6 +41,20 @@ void main() {
     'a colour literal': RegExp(
       r'\bColors?\s*\.\s*(?!of\b|lerp\b)[a-zA-Z]|\bColor\s*\(|\bColor\s*\.\s*from',
     ),
+    // The same, written as a dot shorthand (`color: .fromARGB(…)`,
+    // `backgroundColor: const .new(…)`): the context type names the class,
+    // so the patterns above never see it. Not `alignment: .center` or
+    // `padding: .all(8)`, which name no colour or style.
+    'a colour or style as a dot shorthand': RegExp(
+      r'\b(?:color|backgroundColor|foregroundColor|style)\s*:\s*'
+      r'(?:const\s+)?\.\s*\w',
+    ),
+    // A colour derived from another is a colour of the app's own, however
+    // it is spelled: `x.withValues(`, `.withOpacity(`, `.withAlpha(`, and
+    // the colour spaces `HSLColor` and `HSVColor`.
+    'a colour derived by hand': RegExp(
+      r'\.\s*with(?:Values|Opacity|Alpha)\s*\(|\bHS[LV]Color\b',
+    ),
     'a button styled by hand': RegExp(r'\bstyleFrom\s*\('),
     'a ButtonStyle built by hand': RegExp(r'\bButtonStyle\s*\('),
     // `Theme` cannot be built without `data`, wherever it is passed.
@@ -85,6 +99,15 @@ void main() {
         'Colors.red',
         'Color.fromARGB(255, 0, 0, 0)',
         'Color.fromRGBO(0, 0, 0, 1)',
+        'color: .fromARGB(255, 0, 0, 0),',
+        'backgroundColor: const .new(0xFF000000),',
+        'foregroundColor:\n  .fromRGBO(0, 0, 0, 1),',
+        'style: .styleFrom(minimumSize: const Size(48, 48)),',
+        'scheme.primary.withValues(alpha: 0.5)',
+        'scheme.primary.withOpacity(0.5)',
+        'scheme.primary.withAlpha(128)',
+        'HSLColor.fromColor(c).withLightness(0.5).toColor()',
+        'final hsv = HSVColor.fromColor(c);',
         'OutlinedButton.styleFrom(minimumSize: const Size(48, 48))',
         'ButtonStyle(backgroundColor: x)',
         'Theme(data: theme, child: x)',
@@ -121,6 +144,13 @@ void main() {
       'Theme.of(context).colorScheme.error',
       'final Color foreground = scheme.primary;',
       'Color.lerp(a, b, t)',
+      'alignment: .center,',
+      'padding: .all(8),',
+      'crossAxisAlignment: .stretch,',
+      'color: scheme.primary,',
+      'style: Theme.of(context).textTheme.bodyMedium,',
+      'final withValues = 1;',
+      'with Opacity',
     ];
 
     expect(
