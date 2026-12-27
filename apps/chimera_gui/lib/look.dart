@@ -1,4 +1,5 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The look of a page's primary action (its submit or generate button):
@@ -276,3 +277,186 @@ DropdownButtonBuilder oneLineSelection<T>(List<DropdownMenuItem<T>> items) =>
           ),
         ),
     ];
+
+/// Two short related fields of a form (a cipher and what to do with the
+/// symbols it does not know): side by side when they fit, one under the
+/// other when they do not (Bifrost `docs/layout.md`: "Two short related
+/// fields may share a row from medium up").
+///
+/// They share the row from the medium window class up, when each field's
+/// natural width (what a dropdown reports from its widest value, in the
+/// language and at the text size shown) fits half the column less half of
+/// [BifrostSpace.s8]; each then takes that half, [first] at the start, with
+/// [BifrostSpace.s8] between them. Otherwise each takes the column's whole
+/// width, [first] above, [BifrostSpace.s8] apart: the stacked form a page
+/// draws without the pair. The choice is made at every layout, so a field
+/// whose value grows stacks the pair again rather than cutting its value.
+///
+/// The fields keep their own Keys, semantics and focus order: the pair adds
+/// no semantics node and no focusable, keeps the same elements whichever
+/// way it lays them out, and puts [first] before [second] either way, as a
+/// column does.
+class FieldPair extends StatelessWidget {
+  const FieldPair({required this.first, required this.second, super.key});
+
+  /// The first field, at the start of the row or on top.
+  final Widget first;
+
+  /// The second field, after [first].
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) => _FieldPairLayout(
+    shareRow: context.bifrostWindowClass != BifrostWindowClass.compact,
+    textDirection: Directionality.of(context),
+    children: [first, second],
+  );
+}
+
+class _FieldPairLayout extends MultiChildRenderObjectWidget {
+  const _FieldPairLayout({
+    required this.shareRow,
+    required this.textDirection,
+    required super.children,
+  });
+
+  final bool shareRow;
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFieldPair(shareRow, textDirection);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFieldPair renderObject) {
+    renderObject
+      ..shareRow = shareRow
+      ..textDirection = textDirection;
+  }
+}
+
+class _FieldPairParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFieldPair extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FieldPairParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FieldPairParentData> {
+  _RenderFieldPair(this._shareRow, this._textDirection);
+
+  static const double _gap = BifrostSpace.s8;
+
+  bool _shareRow;
+  set shareRow(bool value) {
+    if (value == _shareRow) return;
+    _shareRow = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  List<RenderBox> get _fields => getChildrenAsList();
+
+  /// Whether the fields share a row in a column [width] wide.
+  bool _inRow(double width) {
+    if (!_shareRow || !width.isFinite) return false;
+    final half = (width - _gap) / 2;
+    return _fields.every(
+      (field) => field.getMaxIntrinsicWidth(double.infinity) <= half,
+    );
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FieldPairParentData) {
+      child.parentData = _FieldPairParentData();
+    }
+  }
+
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    final width = constraints.maxWidth;
+    final inRow = _inRow(width);
+    final fieldWidth = inRow ? (width - _gap) / 2 : width;
+    final fieldConstraints = BoxConstraints.tightFor(width: fieldWidth);
+    final fields = _fields;
+    var height = 0.0;
+    for (final (index, field) in fields.indexed) {
+      final size = dry
+          ? field.getDryLayout(fieldConstraints)
+          : (field..layout(fieldConstraints, parentUsesSize: true)).size;
+      if (!dry) {
+        final start = inRow ? index * (fieldWidth + _gap) : 0.0;
+        (field.parentData! as _FieldPairParentData).offset = Offset(
+          _textDirection == TextDirection.ltr
+              ? start
+              : width - start - fieldWidth,
+          inRow ? 0 : height + (index == 0 ? 0 : _gap),
+        );
+      }
+      height = inRow
+          ? (size.height > height ? size.height : height)
+          : height + (index == 0 ? 0 : _gap) + size.height;
+    }
+    return constraints.constrain(Size(width, height));
+  }
+
+  @override
+  void performLayout() {
+    size = _layout(constraints, dry: false);
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _layout(constraints, dry: true);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _fields.fold(0, (widest, field) {
+        final width = field.getMinIntrinsicWidth(height);
+        return width > widest ? width : widest;
+      });
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _fields.fold(0, (widest, field) {
+        final width = field.getMaxIntrinsicWidth(height);
+        return width > widest ? width : widest;
+      });
+
+  double _height(double width, double Function(RenderBox, double) of) {
+    final fields = _fields;
+    if (_inRow(width)) {
+      final half = (width - _gap) / 2;
+      return fields.fold(0, (tallest, field) {
+        final height = of(field, half);
+        return height > tallest ? height : tallest;
+      });
+    }
+    return fields.fold<double>(0, (sum, field) => sum + of(field, width)) +
+        _gap * (fields.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (field, width) => field.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (field, width) => field.getMaxIntrinsicHeight(width));
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+}

@@ -526,29 +526,30 @@ final class _CipherDecodePageState extends State<CipherDecodePage> {
             ],
           ),
           const SizedBox(height: BifrostSpace.s16),
-          _ordered(
-            4,
-            DropdownButtonFormField<String>(
-              key: const Key('cipher-decode-cipher'),
-              initialValue: _cipher,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: _label('cipherLabel')),
-              items: _cipherDecodeCipherItems,
-              selectedItemBuilder: oneLineSelection(_cipherDecodeCipherItems),
-              onChanged: _busy ? null : _cipherChanged,
+          FieldPair(
+            first: _ordered(
+              4,
+              DropdownButtonFormField<String>(
+                key: const Key('cipher-decode-cipher'),
+                initialValue: _cipher,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: _label('cipherLabel')),
+                items: _cipherDecodeCipherItems,
+                selectedItemBuilder: oneLineSelection(_cipherDecodeCipherItems),
+                onChanged: _busy ? null : _cipherChanged,
+              ),
             ),
-          ),
-          const SizedBox(height: BifrostSpace.s8),
-          _ordered(
-            5,
-            DropdownButtonFormField<String>(
-              key: const Key('cipher-decode-policy'),
-              initialValue: _policy,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: _label('policyLabel')),
-              items: _cipherDecodePolicyItems,
-              selectedItemBuilder: oneLineSelection(_cipherDecodePolicyItems),
-              onChanged: _busy ? null : _policyChanged,
+            second: _ordered(
+              5,
+              DropdownButtonFormField<String>(
+                key: const Key('cipher-decode-policy'),
+                initialValue: _policy,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: _label('policyLabel')),
+                items: _cipherDecodePolicyItems,
+                selectedItemBuilder: oneLineSelection(_cipherDecodePolicyItems),
+                onChanged: _busy ? null : _policyChanged,
+              ),
             ),
           ),
           const SizedBox(height: BifrostSpace.s8),
@@ -605,24 +606,29 @@ final class _CipherDecodePageState extends State<CipherDecodePage> {
               ),
             ),
             const SizedBox(height: BifrostSpace.s8),
-            _ordered(
-              10,
-              OutlinedButton.icon(
-                key: const Key('cipher-decode-copy'),
-                onPressed: _busy ? null : _copy,
-                icon: const Icon(Icons.copy),
-                label: Text(_label('copyAction')),
-              ),
-            ),
-            const SizedBox(height: BifrostSpace.s8),
-            _ordered(
-              11,
-              OutlinedButton.icon(
-                key: const Key('cipher-decode-save'),
-                onPressed: _busy ? null : _save,
-                icon: const Icon(Icons.save_alt),
-                label: Text(_label('saveAction')),
-              ),
+            Wrap(
+              spacing: BifrostSpace.s8,
+              runSpacing: BifrostSpace.s8,
+              children: [
+                _ordered(
+                  10,
+                  OutlinedButton.icon(
+                    key: const Key('cipher-decode-copy'),
+                    onPressed: _busy ? null : _copy,
+                    icon: const Icon(Icons.copy),
+                    label: Text(_label('copyAction')),
+                  ),
+                ),
+                _ordered(
+                  11,
+                  OutlinedButton.icon(
+                    key: const Key('cipher-decode-save'),
+                    onPressed: _busy ? null : _save,
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(_label('saveAction')),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

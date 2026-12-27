@@ -88,6 +88,10 @@ Build a page from the shared pieces:
   text face.
 - `oneLineSelection`: a dropdown's chosen value on one line, with an
   ellipsis, so that large text does not cut it.
+- `FieldPair` (`lib/look.dart`): two short related fields side by side from
+  the medium window class up when each one's widest value fits half the
+  column, one under the other otherwise (the cipher pages' cipher and
+  unsupported-symbol selectors).
 - `HomeGrid`, `HomePanels` and `HomeHeading` (`lib/home_frame.dart`): home's
   grid of tools, its two preference panels and its heading with the brand
   mark.
@@ -100,7 +104,14 @@ trap: Flutter's tap-target guideline skips a control that the test window
 cuts at its edge, so a control pushed out of the 800 x 600 window passes
 without being measured. Run the guideline in a tall window (800 x 1200)
 and assert with `expectWholeInView` that every control is whole in it, as
-`test/widgets/generators_look_test.dart` does.
+`test/widgets/generators_look_test.dart` does. Another: the native
+integration tests (`integration_test/`) tap without scrolling, and the
+Windows job runs them in a 1028 x 681 window (Linux's is 1280 x 720), so a
+page that grows can push a tapped control out of the window on Windows
+alone. `test/widgets/desktop_window_fit_test.dart` measures every control
+those tests tap low on a page, at that size, in both languages; when an
+integration test starts tapping a control low on a page without scrolling,
+add its page there (one line).
 
 Bifrost is pinned in `apps/chimera_gui/pubspec.yaml` (`bifrost_ui`, a git
 dependency on its GitHub mirror). It is a commit of its 0.3.0 branch until

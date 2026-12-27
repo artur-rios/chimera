@@ -729,4 +729,211 @@ void main() {
       },
     );
   });
+
+  group('FieldPair', () {
+    const first = Key('first');
+    const second = Key('second');
+    const root = Key('root');
+
+    /// A field whose natural width is [width]: what a dropdown reports from
+    /// its widest value.
+    Widget field(Key key, String label, double width) => Semantics(
+      key: key,
+      container: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {},
+        child: SizedBox(width: width, height: 48),
+      ),
+    );
+
+    /// Pumps [pair] in a [window]-wide window, in a column [column] wide
+    /// (a page's content), with text at [textScale] and in [direction].
+    Future<void> pumpPair(
+      WidgetTester tester,
+      Widget pair, {
+      double window = 768,
+      double column = 720,
+      double textScale = 1,
+      TextDirection direction = TextDirection.ltr,
+    }) async {
+      tester.view.physicalSize = Size(window, 600);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ChimeraTheme.light(),
+          home: Directionality(
+            textDirection: direction,
+            child: Scaffold(
+              body: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: SizedBox(
+                  width: column,
+                  child: Semantics(
+                    key: root,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: pair,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'GivenTwoFieldsThatFitHalfTheColumn_WhenTheWindowIsMediumOrWider_ThenTheyShareARowEachHalfWide',
+      (tester) async {
+        await pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 300),
+            second: field(second, 'Policy', 356),
+          ),
+        );
+
+        final one = tester.getRect(find.byKey(first));
+        final two = tester.getRect(find.byKey(second));
+        const half = (720 - BifrostSpace.s8) / 2;
+        expect(one.width, half);
+        expect(two.width, half);
+        expect(one.left, 0);
+        expect(two.left - one.right, BifrostSpace.s8);
+        expect(two.top, one.top);
+        expect(tester.getSize(find.byType(FieldPair)), const Size(720, 48));
+        expect(find.byKey(second).hitTestable(), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'GivenAFieldWiderThanHalfTheColumn_WhenLaidOut_ThenTheyStackFullWidth',
+      (tester) async {
+        await pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 300),
+            second: field(second, 'Policy', 357),
+          ),
+        );
+
+        final one = tester.getRect(find.byKey(first));
+        final two = tester.getRect(find.byKey(second));
+        expect(one.width, 720);
+        expect(two.width, 720);
+        expect(two.left, one.left);
+        expect(two.top - one.bottom, BifrostSpace.s8);
+        expect(
+          tester.getSize(find.byType(FieldPair)),
+          const Size(720, 48 + BifrostSpace.s8 + 48),
+        );
+      },
+    );
+
+    testWidgets(
+      'GivenACompactWindow_WhenTwoShortFieldsAreLaidOut_ThenTheyStackAsBifrostAsks',
+      (tester) async {
+        await pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 100),
+            second: field(second, 'Policy', 100),
+          ),
+          window: 360,
+          column: 328,
+        );
+
+        final one = tester.getRect(find.byKey(first));
+        final two = tester.getRect(find.byKey(second));
+        expect(one.width, 328);
+        expect(two.top - one.bottom, BifrostSpace.s8);
+      },
+    );
+
+    testWidgets(
+      'GivenLargerText_WhenTheFieldsNoLongerFitHalfTheColumn_ThenTheyStack',
+      (tester) async {
+        Widget pair() => const FieldPair(
+          first: Text('Keep these symbols', key: first),
+          second: Text('Drop these symbols', key: second),
+        );
+        await pumpPair(tester, pair());
+        expect(
+          tester.getRect(find.byKey(second)).top,
+          tester.getRect(find.byKey(first)).top,
+          reason: 'side by side at the normal size',
+        );
+
+        await pumpPair(tester, pair(), textScale: 2);
+
+        expect(
+          tester.getRect(find.byKey(second)).top,
+          greaterThan(tester.getRect(find.byKey(first)).bottom),
+          reason: 'one under the other at twice the size',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'GivenRightToLeftText_WhenTheFieldsShareARow_ThenTheFirstIsAtTheStart',
+      (tester) async {
+        await pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 100),
+            second: field(second, 'Policy', 100),
+          ),
+          direction: TextDirection.rtl,
+        );
+
+        final one = tester.getRect(find.byKey(first));
+        final two = tester.getRect(find.byKey(second));
+        expect(one.right, tester.getRect(find.byType(FieldPair)).right);
+        expect(one.left - two.right, BifrostSpace.s8);
+      },
+    );
+
+    for (final (layout, width) in [('row', 100.0), ('stack', 400.0)]) {
+      testWidgets(
+        'GivenThe${layout}Layout_WhenRead_ThenThePairAddsNoSemanticsNodeAndKeepsTheFieldsInTheirOrder',
+        (tester) async {
+          await pumpPair(
+            tester,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                field(first, 'Cipher', width),
+                const SizedBox(height: BifrostSpace.s8),
+                field(second, 'Policy', width),
+              ],
+            ),
+          );
+          final stacked = semanticsSummary(tester, find.byKey(root));
+
+          await pumpPair(
+            tester,
+            FieldPair(
+              first: field(first, 'Cipher', width),
+              second: field(second, 'Policy', width),
+            ),
+          );
+
+          expect(semanticsSummary(tester, find.byKey(root)), stacked);
+          expect(stacked, contains('label="Cipher"'));
+          expect(
+            stacked.indexOf('label="Cipher"'),
+            lessThan(stacked.indexOf('label="Policy"')),
+          );
+        },
+      );
+    }
+  });
 }
