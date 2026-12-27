@@ -128,4 +128,35 @@ void main() {
       },
     );
   }
+
+  // The behaviour tests run the tap-target guideline in the 800 by 600
+  // window, where the 96 px bar now leaves the last buttons cut at the
+  // window's bottom edge: here every target is whole, so each is measured.
+  testWidgets(
+    'GivenATallWindow_WhenAResultIsShown_ThenEveryControlIsWholeAndTheTapTargetGuidelinesPass',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await pumpPage(tester, size: const Size(800, 1200));
+        await showResult(tester);
+
+        expectWholeInView(tester, {
+          for (final name in [
+            'input',
+            'file',
+            'paste',
+            'level',
+            'submit',
+            'result',
+            'save',
+          ])
+            name: control(name),
+        });
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
 }
