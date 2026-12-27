@@ -308,6 +308,13 @@ final class _HashGeneratePageState extends State<HashGeneratePage> {
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
+  /// The choices of the `hash-generate-algorithm` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _hashGenerateAlgorithmItems => [
+    for (final algorithm in const ['sha256', 'sha384', 'sha512', 'md5', 'sha1'])
+      DropdownMenuItem(value: algorithm, child: Text(algorithm.toUpperCase())),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -371,19 +378,10 @@ final class _HashGeneratePageState extends State<HashGeneratePage> {
               initialValue: _algorithm,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('algorithmLabel')),
-              items: [
-                for (final algorithm in const [
-                  'sha256',
-                  'sha384',
-                  'sha512',
-                  'md5',
-                  'sha1',
-                ])
-                  DropdownMenuItem(
-                    value: algorithm,
-                    child: Text(algorithm.toUpperCase()),
-                  ),
-              ],
+              items: _hashGenerateAlgorithmItems,
+              selectedItemBuilder: oneLineSelection(
+                _hashGenerateAlgorithmItems,
+              ),
               onChanged: _busy ? null : _algorithmChanged,
             ),
           ),

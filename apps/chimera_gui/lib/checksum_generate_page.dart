@@ -311,6 +311,13 @@ final class _ChecksumGeneratePageState extends State<ChecksumGeneratePage> {
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
+  /// The choices of the `checksum-generate-algorithm` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _checksumGenerateAlgorithmItems => [
+    for (final algorithm in const ['crc32', 'adler32'])
+      DropdownMenuItem(value: algorithm, child: Text(algorithm.toUpperCase())),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -374,13 +381,10 @@ final class _ChecksumGeneratePageState extends State<ChecksumGeneratePage> {
               initialValue: _algorithm,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('algorithmLabel')),
-              items: [
-                for (final algorithm in const ['crc32', 'adler32'])
-                  DropdownMenuItem(
-                    value: algorithm,
-                    child: Text(algorithm.toUpperCase()),
-                  ),
-              ],
+              items: _checksumGenerateAlgorithmItems,
+              selectedItemBuilder: oneLineSelection(
+                _checksumGenerateAlgorithmItems,
+              ),
               onChanged: _busy ? null : _algorithmChanged,
             ),
           ),

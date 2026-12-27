@@ -180,6 +180,21 @@ final class _CardPageState extends State<CardPage> {
     super.dispose();
   }
 
+  /// The choices of the `card-network` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _cardNetworkItems => [
+    DropdownMenuItem(value: 'visa', child: Text(_label('network.visa'))),
+    DropdownMenuItem(
+      value: 'mastercard',
+      child: Text(_label('network.mastercard')),
+    ),
+    DropdownMenuItem(value: 'amex', child: Text(_label('network.amex'))),
+    DropdownMenuItem(
+      value: 'discover',
+      child: Text(_label('network.discover')),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -195,24 +210,8 @@ final class _CardPageState extends State<CardPage> {
             isExpanded: true,
             initialValue: _network,
             decoration: InputDecoration(labelText: _label('networkLabel')),
-            items: [
-              DropdownMenuItem(
-                value: 'visa',
-                child: Text(_label('network.visa')),
-              ),
-              DropdownMenuItem(
-                value: 'mastercard',
-                child: Text(_label('network.mastercard')),
-              ),
-              DropdownMenuItem(
-                value: 'amex',
-                child: Text(_label('network.amex')),
-              ),
-              DropdownMenuItem(
-                value: 'discover',
-                child: Text(_label('network.discover')),
-              ),
-            ],
+            items: _cardNetworkItems,
+            selectedItemBuilder: oneLineSelection(_cardNetworkItems),
             onChanged: _busy ? null : _selectNetwork,
           ),
           const SizedBox(height: BifrostSpace.s16),

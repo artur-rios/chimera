@@ -306,6 +306,18 @@ final class _HtmlEncodePageState extends State<HtmlEncodePage> {
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
+  /// The choices of the `html-encode-context` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _htmlEncodeContextItems => [
+    for (final entry in const {
+      'all': 'contextAll',
+      'element': 'contextElement',
+      'double-quoted-attribute': 'contextDoubleQuotedAttribute',
+      'single-quoted-attribute': 'contextSingleQuotedAttribute',
+    }.entries)
+      DropdownMenuItem(value: entry.key, child: Text(_label(entry.value))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -369,18 +381,8 @@ final class _HtmlEncodePageState extends State<HtmlEncodePage> {
               initialValue: _context,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('contextLabel')),
-              items: [
-                for (final entry in const {
-                  'all': 'contextAll',
-                  'element': 'contextElement',
-                  'double-quoted-attribute': 'contextDoubleQuotedAttribute',
-                  'single-quoted-attribute': 'contextSingleQuotedAttribute',
-                }.entries)
-                  DropdownMenuItem(
-                    value: entry.key,
-                    child: Text(_label(entry.value)),
-                  ),
-              ],
+              items: _htmlEncodeContextItems,
+              selectedItemBuilder: oneLineSelection(_htmlEncodeContextItems),
               onChanged: _busy ? null : _contextChanged,
             ),
           ),

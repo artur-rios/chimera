@@ -214,6 +214,18 @@ final class _TextEscapePageState extends State<TextEscapePage> {
     _notice = null;
   }
 
+  /// The choices of the `text-escape-mode` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _textEscapeModeItems => TextEscaper
+      .supportedModes
+      .map(
+        (mode) => DropdownMenuItem<String>(
+          value: mode,
+          child: Text(_message('textEscape.mode.$mode')),
+        ),
+      )
+      .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -265,14 +277,8 @@ final class _TextEscapePageState extends State<TextEscapePage> {
             decoration: InputDecoration(
               labelText: _message('textEscape.modeLabel'),
             ),
-            items: TextEscaper.supportedModes
-                .map(
-                  (mode) => DropdownMenuItem<String>(
-                    value: mode,
-                    child: Text(_message('textEscape.mode.$mode')),
-                  ),
-                )
-                .toList(growable: false),
+            items: _textEscapeModeItems,
+            selectedItemBuilder: oneLineSelection(_textEscapeModeItems),
             onChanged: _isRunning ? null : _selectMode,
           ),
           const SizedBox(height: BifrostSpace.s8),

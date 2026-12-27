@@ -266,6 +266,13 @@ final class _GzipCompressPageState extends State<GzipCompressPage> {
       '${_label('inputByteCountLabel')}: ${output.inputByteCount}\n'
       '${_label('outputByteCountLabel')}: ${output.outputByteCount}';
 
+  /// The choices of the `gzip-compress-level` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _gzipCompressLevelItems => [
+    for (var level = 0; level <= 9; level++)
+      DropdownMenuItem(value: level, child: Text('$level')),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -339,10 +346,8 @@ final class _GzipCompressPageState extends State<GzipCompressPage> {
               initialValue: _level,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('levelLabel')),
-              items: [
-                for (var level = 0; level <= 9; level++)
-                  DropdownMenuItem(value: level, child: Text('$level')),
-              ],
+              items: _gzipCompressLevelItems,
+              selectedItemBuilder: oneLineSelection(_gzipCompressLevelItems),
               onChanged: _busy ? null : _levelChanged,
             ),
           ),

@@ -164,6 +164,13 @@ final class _LoremPageState extends State<LoremPage> {
     super.dispose();
   }
 
+  /// The choices of the `lorem-unit` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _loremUnitItems => [
+    for (final unit in ['words', 'sentences', 'paragraphs'])
+      DropdownMenuItem(value: unit, child: Text(_label(unit))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -179,10 +186,8 @@ final class _LoremPageState extends State<LoremPage> {
             isExpanded: true,
             initialValue: _unit,
             decoration: InputDecoration(labelText: _label('unitLabel')),
-            items: [
-              for (final unit in ['words', 'sentences', 'paragraphs'])
-                DropdownMenuItem(value: unit, child: Text(_label(unit))),
-            ],
+            items: _loremUnitItems,
+            selectedItemBuilder: oneLineSelection(_loremUnitItems),
             onChanged: (value) {
               if (value == null || value == _unit) return;
               setState(() {

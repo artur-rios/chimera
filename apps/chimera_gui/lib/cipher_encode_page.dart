@@ -450,6 +450,28 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
     super.dispose();
   }
 
+  /// The choices of the `cipher-encode-cipher` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _cipherEncodeCipherItems => [
+    for (final value in const [
+      'caesar',
+      'rot13',
+      'vigenere',
+      'atbash',
+      'affine',
+      'bacon',
+      'rail-fence',
+    ])
+      DropdownMenuItem(value: value, child: Text(_label('cipher.$value'))),
+  ];
+
+  /// The choices of the `cipher-encode-policy` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _cipherEncodePolicyItems => [
+    for (final value in const ['preserve', 'reject'])
+      DropdownMenuItem(value: value, child: Text(_label('policy.$value'))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -511,21 +533,8 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
               initialValue: _cipher,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('cipherLabel')),
-              items: [
-                for (final value in const [
-                  'caesar',
-                  'rot13',
-                  'vigenere',
-                  'atbash',
-                  'affine',
-                  'bacon',
-                  'rail-fence',
-                ])
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text(_label('cipher.$value')),
-                  ),
-              ],
+              items: _cipherEncodeCipherItems,
+              selectedItemBuilder: oneLineSelection(_cipherEncodeCipherItems),
               onChanged: _busy ? null : _cipherChanged,
             ),
           ),
@@ -537,13 +546,8 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
               initialValue: _policy,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('policyLabel')),
-              items: [
-                for (final value in const ['preserve', 'reject'])
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text(_label('policy.$value')),
-                  ),
-              ],
+              items: _cipherEncodePolicyItems,
+              selectedItemBuilder: oneLineSelection(_cipherEncodePolicyItems),
               onChanged: _busy ? null : _policyChanged,
             ),
           ),

@@ -339,6 +339,14 @@ final class _JwtCreatePageState extends State<JwtCreatePage> {
     ],
   );
 
+  /// The choices of the `jwt-create-algorithm` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _jwtCreateAlgorithmItems =>
+      <DropdownMenuItem<String>>[
+        for (final algorithm in _algorithms)
+          DropdownMenuItem<String>(value: algorithm, child: Text(algorithm)),
+      ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -350,13 +358,8 @@ final class _JwtCreatePageState extends State<JwtCreatePage> {
           initialValue: _algorithm,
           isExpanded: true,
           decoration: InputDecoration(labelText: _label('algorithmLabel')),
-          items: <DropdownMenuItem<String>>[
-            for (final algorithm in _algorithms)
-              DropdownMenuItem<String>(
-                value: algorithm,
-                child: Text(algorithm),
-              ),
-          ],
+          items: _jwtCreateAlgorithmItems,
+          selectedItemBuilder: oneLineSelection(_jwtCreateAlgorithmItems),
           onChanged: _busy
               ? null
               : (value) {

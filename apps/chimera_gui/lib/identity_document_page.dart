@@ -210,6 +210,35 @@ final class _IdentityDocumentPageState extends State<IdentityDocumentPage> {
     super.dispose();
   }
 
+  /// The choices of the `identity-document-locale` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _identityDocumentLocaleItems => [
+    DropdownMenuItem(value: 'us', child: Text(_label('locale.us'))),
+    DropdownMenuItem(value: 'br', child: Text(_label('locale.br'))),
+  ];
+
+  /// The choices of the `identity-document-type` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _identityDocumentTypeItems => _types
+      .map(
+        (type) =>
+            DropdownMenuItem(value: type, child: Text(_label('type.$type'))),
+      )
+      .toList(growable: false);
+
+  /// The choices of the `identity-document-cnpj-format` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _identityDocumentCnpjFormatItems => [
+    DropdownMenuItem(
+      value: 'numeric',
+      child: Text(_label('cnpjFormat.numeric')),
+    ),
+    DropdownMenuItem(
+      value: 'alphanumeric',
+      child: Text(_label('cnpjFormat.alphanumeric')),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -225,10 +254,8 @@ final class _IdentityDocumentPageState extends State<IdentityDocumentPage> {
             isExpanded: true,
             initialValue: _locale,
             decoration: InputDecoration(labelText: _label('localeLabel')),
-            items: [
-              DropdownMenuItem(value: 'us', child: Text(_label('locale.us'))),
-              DropdownMenuItem(value: 'br', child: Text(_label('locale.br'))),
-            ],
+            items: _identityDocumentLocaleItems,
+            selectedItemBuilder: oneLineSelection(_identityDocumentLocaleItems),
             onChanged: _busy ? null : _selectLocale,
           ),
           const SizedBox(height: BifrostSpace.s16),
@@ -237,14 +264,8 @@ final class _IdentityDocumentPageState extends State<IdentityDocumentPage> {
             isExpanded: true,
             initialValue: _type,
             decoration: InputDecoration(labelText: _label('typeLabel')),
-            items: _types
-                .map(
-                  (type) => DropdownMenuItem(
-                    value: type,
-                    child: Text(_label('type.$type')),
-                  ),
-                )
-                .toList(growable: false),
+            items: _identityDocumentTypeItems,
+            selectedItemBuilder: oneLineSelection(_identityDocumentTypeItems),
             onChanged: _busy ? null : _selectType,
           ),
           if (_type == 'cnpj') ...[
@@ -254,16 +275,10 @@ final class _IdentityDocumentPageState extends State<IdentityDocumentPage> {
               isExpanded: true,
               initialValue: _cnpjFormat,
               decoration: InputDecoration(labelText: _label('cnpjFormatLabel')),
-              items: [
-                DropdownMenuItem(
-                  value: 'numeric',
-                  child: Text(_label('cnpjFormat.numeric')),
-                ),
-                DropdownMenuItem(
-                  value: 'alphanumeric',
-                  child: Text(_label('cnpjFormat.alphanumeric')),
-                ),
-              ],
+              items: _identityDocumentCnpjFormatItems,
+              selectedItemBuilder: oneLineSelection(
+                _identityDocumentCnpjFormatItems,
+              ),
               onChanged: _busy ? null : _selectCnpjFormat,
             ),
           ],

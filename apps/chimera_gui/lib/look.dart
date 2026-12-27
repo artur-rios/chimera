@@ -216,3 +216,28 @@ TextStyle monoOf(BuildContext context) => BifrostTextStyles.mono.copyWith(
       .bodyMedium
       ?.fontFamilyFallback,
 );
+
+/// A dropdown's `selectedItemBuilder` for its [items]: the chosen value
+/// drawn as its item is, on one line, ending in an ellipsis when it does
+/// not fit the field (at 320 px with text at twice its size, "Debug and
+/// Release" was cut to "Debug and" with no sign of the rest). The menu
+/// still draws [items] as they are: whole, wrapping when they must.
+///
+/// Bifrost's theme sizes and outlines the field and leaves the value's
+/// lines to the item, and a dropdown draws its value in a box one line
+/// high: a value that wraps is cut there.
+DropdownButtonBuilder oneLineSelection<T>(List<DropdownMenuItem<T>> items) =>
+    (context) => [
+      for (final item in items)
+        DropdownMenuItem<T>(
+          value: item.value,
+          enabled: item.enabled,
+          alignment: item.alignment,
+          child: DefaultTextStyle.merge(
+            softWrap: false,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            child: item.child,
+          ),
+        ),
+    ];

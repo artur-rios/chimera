@@ -302,6 +302,16 @@ final class _UrlEncodePageState extends State<UrlEncodePage> {
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 
+  /// The choices of the `url-encode-mode` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _urlEncodeModeItems => [
+    for (final entry in const {
+      'component': 'modeComponent',
+      'full': 'modeFull',
+    }.entries)
+      DropdownMenuItem(value: entry.key, child: Text(_label(entry.value))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -365,16 +375,8 @@ final class _UrlEncodePageState extends State<UrlEncodePage> {
               initialValue: _mode,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('modeLabel')),
-              items: [
-                for (final entry in const {
-                  'component': 'modeComponent',
-                  'full': 'modeFull',
-                }.entries)
-                  DropdownMenuItem(
-                    value: entry.key,
-                    child: Text(_label(entry.value)),
-                  ),
-              ],
+              items: _urlEncodeModeItems,
+              selectedItemBuilder: oneLineSelection(_urlEncodeModeItems),
               onChanged: _busy ? null : _modeChanged,
             ),
           ),

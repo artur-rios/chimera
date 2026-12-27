@@ -435,6 +435,20 @@ final class _TextComparePageState extends State<TextComparePage> {
     ),
   );
 
+  /// The choices of the `text-compare-granularity` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _textCompareGranularityItems =>
+      TextCompareGranularity.values
+          .map(
+            (granularity) => DropdownMenuItem<String>(
+              value: granularity.slug,
+              child: Text(
+                _message('textCompare.granularity.${granularity.slug}'),
+              ),
+            ),
+          )
+          .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -480,18 +494,10 @@ final class _TextComparePageState extends State<TextComparePage> {
                 decoration: InputDecoration(
                   labelText: _message('textCompare.granularityLabel'),
                 ),
-                items: TextCompareGranularity.values
-                    .map(
-                      (granularity) => DropdownMenuItem<String>(
-                        value: granularity.slug,
-                        child: Text(
-                          _message(
-                            'textCompare.granularity.${granularity.slug}',
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
+                items: _textCompareGranularityItems,
+                selectedItemBuilder: oneLineSelection(
+                  _textCompareGranularityItems,
+                ),
                 onChanged: _isRunning ? null : _selectGranularity,
               ),
               const SizedBox(height: BifrostSpace.s8),

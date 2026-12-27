@@ -214,6 +214,18 @@ final class _TextUnescapePageState extends State<TextUnescapePage> {
     _notice = null;
   }
 
+  /// The choices of the `text-unescape-mode` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _textUnescapeModeItems => TextUnescaper
+      .supportedModes
+      .map(
+        (mode) => DropdownMenuItem<String>(
+          value: mode,
+          child: Text(_message('textUnescape.mode.$mode')),
+        ),
+      )
+      .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -265,14 +277,8 @@ final class _TextUnescapePageState extends State<TextUnescapePage> {
             decoration: InputDecoration(
               labelText: _message('textUnescape.modeLabel'),
             ),
-            items: TextUnescaper.supportedModes
-                .map(
-                  (mode) => DropdownMenuItem<String>(
-                    value: mode,
-                    child: Text(_message('textUnescape.mode.$mode')),
-                  ),
-                )
-                .toList(growable: false),
+            items: _textUnescapeModeItems,
+            selectedItemBuilder: oneLineSelection(_textUnescapeModeItems),
             onChanged: _isRunning ? null : _selectMode,
           ),
           const SizedBox(height: BifrostSpace.s8),

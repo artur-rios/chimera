@@ -221,6 +221,20 @@ final class _JsonFormatPageState extends State<JsonFormatPage> {
     }
   }
 
+  /// The choices of the `json-format-indent` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _jsonFormatIndentItems => <int>[2, 4]
+      .map(
+        (value) => DropdownMenuItem<int>(
+          value: value,
+          child: Text(
+            _message('jsonFormat.indent.$value'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      )
+      .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -261,17 +275,8 @@ final class _JsonFormatPageState extends State<JsonFormatPage> {
             decoration: InputDecoration(
               labelText: _message('jsonFormat.indentLabel'),
             ),
-            items: <int>[2, 4]
-                .map(
-                  (value) => DropdownMenuItem<int>(
-                    value: value,
-                    child: Text(
-                      _message('jsonFormat.indent.$value'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _jsonFormatIndentItems,
+            selectedItemBuilder: oneLineSelection(_jsonFormatIndentItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {

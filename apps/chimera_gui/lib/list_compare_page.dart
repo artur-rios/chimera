@@ -337,21 +337,26 @@ final class _ListComparePageState extends State<ListComparePage> {
     required Iterable<String> values,
     required ValueChanged<String?> onChanged,
     required String itemPrefix,
-  }) => DropdownButtonFormField<String>(
-    key: key,
-    initialValue: value,
-    isExpanded: true,
-    decoration: InputDecoration(labelText: _message(labelKey)),
-    items: values
+  }) {
+    final items = values
         .map(
           (item) => DropdownMenuItem<String>(
             value: item,
             child: Text(_message('$itemPrefix.$item')),
           ),
         )
-        .toList(growable: false),
-    onChanged: _isRunning ? null : onChanged,
-  );
+        .toList(growable: false);
+
+    return DropdownButtonFormField<String>(
+      key: key,
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: _message(labelKey)),
+      items: items,
+      selectedItemBuilder: oneLineSelection(items),
+      onChanged: _isRunning ? null : onChanged,
+    );
+  }
 
   Widget _resultSection({
     required String name,

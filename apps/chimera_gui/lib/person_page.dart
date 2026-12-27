@@ -217,6 +217,13 @@ final class _PersonPageState extends State<PersonPage> {
     super.dispose();
   }
 
+  /// The choices of the `person-locale` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _personLocaleItems => [
+    DropdownMenuItem(value: 'us', child: Text(_label('locale.us'))),
+    DropdownMenuItem(value: 'br', child: Text(_label('locale.br'))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -232,10 +239,8 @@ final class _PersonPageState extends State<PersonPage> {
             isExpanded: true,
             initialValue: _locale,
             decoration: InputDecoration(labelText: _label('localeLabel')),
-            items: [
-              DropdownMenuItem(value: 'us', child: Text(_label('locale.us'))),
-              DropdownMenuItem(value: 'br', child: Text(_label('locale.br'))),
-            ],
+            items: _personLocaleItems,
+            selectedItemBuilder: oneLineSelection(_personLocaleItems),
             onChanged: _busy ? null : _selectLocale,
           ),
           const SizedBox(height: BifrostSpace.s16),

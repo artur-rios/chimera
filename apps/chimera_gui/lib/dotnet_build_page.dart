@@ -96,6 +96,14 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
   Widget _statusLine(Widget line, {required bool failed}) =>
       failed ? FailureLine(child: line) : line;
 
+  /// The choices of the `dotnet-configuration` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _dotnetConfigurationItems => [
+    DropdownMenuItem(value: 'both', child: Text(text('dotnet.both'))),
+    const DropdownMenuItem(value: 'Debug', child: Text('Debug')),
+    const DropdownMenuItem(value: 'Release', child: Text('Release')),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final supported = widget.supported ?? dotnetBuildSupported;
@@ -138,11 +146,8 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
             decoration: InputDecoration(
               labelText: text('dotnet.configuration'),
             ),
-            items: [
-              DropdownMenuItem(value: 'both', child: Text(text('dotnet.both'))),
-              const DropdownMenuItem(value: 'Debug', child: Text('Debug')),
-              const DropdownMenuItem(value: 'Release', child: Text('Release')),
-            ],
+            items: _dotnetConfigurationItems,
+            selectedItemBuilder: oneLineSelection(_dotnetConfigurationItems),
             onChanged: !supported || running
                 ? null
                 : (value) {

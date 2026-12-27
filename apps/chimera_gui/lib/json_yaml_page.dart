@@ -160,6 +160,20 @@ final class _JsonYamlPageState extends State<JsonYamlPage> {
     }
   }
 
+  /// The choices of the `json-yaml-indent` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _jsonYamlIndentItems => <int>[2, 4]
+      .map(
+        (value) => DropdownMenuItem<int>(
+          value: value,
+          child: Text(
+            _message('jsonYaml.indent.$value'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      )
+      .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -193,17 +207,8 @@ final class _JsonYamlPageState extends State<JsonYamlPage> {
             decoration: InputDecoration(
               labelText: _message('jsonYaml.indentLabel'),
             ),
-            items: <int>[2, 4]
-                .map(
-                  (value) => DropdownMenuItem<int>(
-                    value: value,
-                    child: Text(
-                      _message('jsonYaml.indent.$value'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _jsonYamlIndentItems,
+            selectedItemBuilder: oneLineSelection(_jsonYamlIndentItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {

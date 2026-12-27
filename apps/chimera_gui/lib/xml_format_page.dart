@@ -227,6 +227,17 @@ final class _XmlFormatPageState extends State<XmlFormatPage> {
     }
   }
 
+  /// The choices of the `xml-format-indent` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _xmlFormatIndentItems => <int>[2, 4]
+      .map(
+        (value) => DropdownMenuItem<int>(
+          value: value,
+          child: Text(_message('xmlFormat.indent.$value')),
+        ),
+      )
+      .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -267,14 +278,8 @@ final class _XmlFormatPageState extends State<XmlFormatPage> {
             decoration: InputDecoration(
               labelText: _message('xmlFormat.indentLabel'),
             ),
-            items: <int>[2, 4]
-                .map(
-                  (value) => DropdownMenuItem<int>(
-                    value: value,
-                    child: Text(_message('xmlFormat.indent.$value')),
-                  ),
-                )
-                .toList(growable: false),
+            items: _xmlFormatIndentItems,
+            selectedItemBuilder: oneLineSelection(_xmlFormatIndentItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {

@@ -314,6 +314,13 @@ final class _AlphabetDecodePageState extends State<AlphabetDecodePage> {
     super.dispose();
   }
 
+  /// The choices of the `alphabet-decode-alphabet` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _alphabetDecodeAlphabetItems => [
+    for (final value in const ['morse', 'nato', 'braille'])
+      DropdownMenuItem(value: value, child: Text(_label('alphabet.$value'))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -375,13 +382,10 @@ final class _AlphabetDecodePageState extends State<AlphabetDecodePage> {
               initialValue: _alphabet,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('alphabetLabel')),
-              items: [
-                for (final value in const ['morse', 'nato', 'braille'])
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text(_label('alphabet.$value')),
-                  ),
-              ],
+              items: _alphabetDecodeAlphabetItems,
+              selectedItemBuilder: oneLineSelection(
+                _alphabetDecodeAlphabetItems,
+              ),
               onChanged: _busy ? null : _alphabetChanged,
             ),
           ),

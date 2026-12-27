@@ -191,6 +191,20 @@ final class _UuidPageState extends State<UuidPage> {
     super.dispose();
   }
 
+  /// The choices of the `uuid-version` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _uuidVersionItems => [
+    DropdownMenuItem(value: 'v4', child: Text(_label('version4'))),
+    DropdownMenuItem(value: 'v7', child: Text(_label('version7'))),
+  ];
+
+  /// The choices of the `uuid-representation` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _uuidRepresentationItems => [
+    DropdownMenuItem(value: 'uuid', child: Text(_label('uuidRepresentation'))),
+    DropdownMenuItem(value: 'guid', child: Text(_label('guidRepresentation'))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -206,10 +220,8 @@ final class _UuidPageState extends State<UuidPage> {
             initialValue: _version,
             isExpanded: true,
             decoration: InputDecoration(labelText: _label('versionLabel')),
-            items: [
-              DropdownMenuItem(value: 'v4', child: Text(_label('version4'))),
-              DropdownMenuItem(value: 'v7', child: Text(_label('version7'))),
-            ],
+            items: _uuidVersionItems,
+            selectedItemBuilder: oneLineSelection(_uuidVersionItems),
             onChanged: _busy ? null : _selectVersion,
           ),
           const SizedBox(height: BifrostSpace.s16),
@@ -220,16 +232,8 @@ final class _UuidPageState extends State<UuidPage> {
             decoration: InputDecoration(
               labelText: _label('representationLabel'),
             ),
-            items: [
-              DropdownMenuItem(
-                value: 'uuid',
-                child: Text(_label('uuidRepresentation')),
-              ),
-              DropdownMenuItem(
-                value: 'guid',
-                child: Text(_label('guidRepresentation')),
-              ),
-            ],
+            items: _uuidRepresentationItems,
+            selectedItemBuilder: oneLineSelection(_uuidRepresentationItems),
             onChanged: _busy ? null : _selectRepresentation,
           ),
           const SizedBox(height: BifrostSpace.s16),

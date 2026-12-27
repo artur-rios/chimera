@@ -2,6 +2,7 @@ import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_gui/chimera_theme.dart';
 import 'package:chimera_gui/look.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -611,6 +612,102 @@ void main() {
           expect(mono.fontSize, BifrostTextStyles.mono.fontSize);
           expect(mono.color, isNull);
           expect(mono.inherit, isTrue);
+        }
+      },
+    );
+  });
+
+  group('oneLineSelection', () {
+    const long = 'A chosen value far too long for the field it is drawn in';
+
+    Future<void> pumpDropdown(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(240, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final items = [
+        const DropdownMenuItem(value: 'long', child: Text(long)),
+        const DropdownMenuItem(value: 'short', child: Text('Short')),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ChimeraTheme.light(),
+          home: Scaffold(
+            body: DropdownButtonFormField<String>(
+              key: const Key('dropdown'),
+              initialValue: 'long',
+              isExpanded: true,
+              items: items,
+              selectedItemBuilder: oneLineSelection(items),
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    List<RenderParagraph> paragraphsOf(String text) => find
+        .text(text)
+        .evaluate()
+        .map((element) => element.renderObject)
+        .whereType<RenderParagraph>()
+        .toList();
+
+    testWidgets(
+      'GivenAValueTooLongForItsField_WhenChosen_ThenItIsDrawnOnOneLineEndingInAnEllipsis',
+      (tester) async {
+        await pumpDropdown(tester);
+        final value = paragraphsOf(long).single;
+
+        expect(value.maxLines, 1);
+        expect(value.softWrap, isFalse);
+        expect(value.overflow, TextOverflow.ellipsis);
+        expect(value.didExceedMaxLines, isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'GivenTheMenuIsOpen_WhenItsItemsAreDrawn_ThenTheyStayWholeAndMayWrap',
+      (tester) async {
+        await pumpDropdown(tester);
+        await tester.tap(find.byKey(const Key('dropdown')));
+        await tester.pumpAndSettle();
+        final menu = paragraphsOf(long).where((p) => p.maxLines == null);
+
+        expect(menu, isNotEmpty);
+        expect(menu.first.didExceedMaxLines, isFalse);
+      },
+    );
+
+    testWidgets(
+      'GivenItems_WhenTheirValuesAreBuilt_ThenThereIsOnePerItemWithItsValueAndAlignment',
+      (tester) async {
+        final items = [
+          const DropdownMenuItem(
+            value: 1,
+            alignment: AlignmentDirectional.center,
+            child: Text('One'),
+          ),
+          const DropdownMenuItem(value: 2, enabled: false, child: Text('Two')),
+        ];
+        late List<Widget> values;
+        await tester.pumpWidget(
+          Builder(
+            builder: (context) {
+              values = oneLineSelection(items)(context);
+              return const SizedBox();
+            },
+          ),
+        );
+
+        expect(values, hasLength(2));
+        for (final (index, value) in values.indexed) {
+          final item = value as DropdownMenuItem<int>;
+          expect(item.value, items[index].value);
+          expect(item.alignment, items[index].alignment);
+          expect(item.enabled, items[index].enabled);
         }
       },
     );

@@ -215,6 +215,18 @@ final class _TextTransformPageState extends State<TextTransformPage> {
     _notice = null;
   }
 
+  /// The choices of the `text-transform-mode` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _textTransformModeItems =>
+      TextTransformMode.values
+          .map(
+            (mode) => DropdownMenuItem<String>(
+              value: mode.slug,
+              child: Text(_message('textTransform.mode.${mode.slug}')),
+            ),
+          )
+          .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -266,14 +278,8 @@ final class _TextTransformPageState extends State<TextTransformPage> {
             decoration: InputDecoration(
               labelText: _message('textTransform.modeLabel'),
             ),
-            items: TextTransformMode.values
-                .map(
-                  (mode) => DropdownMenuItem<String>(
-                    value: mode.slug,
-                    child: Text(_message('textTransform.mode.${mode.slug}')),
-                  ),
-                )
-                .toList(growable: false),
+            items: _textTransformModeItems,
+            selectedItemBuilder: oneLineSelection(_textTransformModeItems),
             onChanged: _isRunning ? null : _selectMode,
           ),
           const SizedBox(height: BifrostSpace.s8),

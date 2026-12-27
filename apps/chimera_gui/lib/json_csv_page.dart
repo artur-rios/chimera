@@ -160,6 +160,21 @@ final class _JsonCsvPageState extends State<JsonCsvPage> {
     }
   }
 
+  /// The choices of the `json-csv-delimiter` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _jsonCsvDelimiterItems =>
+      <String>['comma', 'semicolon', 'tab', 'pipe']
+          .map(
+            (value) => DropdownMenuItem<String>(
+              value: value,
+              child: Text(
+                _message('jsonCsv.delimiter.$value'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+          .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -193,17 +208,8 @@ final class _JsonCsvPageState extends State<JsonCsvPage> {
             decoration: InputDecoration(
               labelText: _message('jsonCsv.delimiterLabel'),
             ),
-            items: <String>['comma', 'semicolon', 'tab', 'pipe']
-                .map(
-                  (value) => DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(
-                      _message('jsonCsv.delimiter.$value'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _jsonCsvDelimiterItems,
+            selectedItemBuilder: oneLineSelection(_jsonCsvDelimiterItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {

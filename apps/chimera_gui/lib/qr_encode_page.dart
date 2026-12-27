@@ -391,6 +391,18 @@ final class _QrEncodePageState extends State<QrEncodePage> {
     ];
   }
 
+  /// The choices of the `qr-encode-correction` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<QrErrorCorrection>> get _qrEncodeCorrectionItems =>
+      QrErrorCorrection.values
+          .map(
+            (value) => DropdownMenuItem<QrErrorCorrection>(
+              value: value,
+              child: Text(_correctionLabel(value)),
+            ),
+          )
+          .toList(growable: false);
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _label('pageTitle'),
@@ -454,14 +466,8 @@ final class _QrEncodePageState extends State<QrEncodePage> {
               initialValue: _correction,
               isExpanded: true,
               decoration: InputDecoration(labelText: _label('correctionLabel')),
-              items: QrErrorCorrection.values
-                  .map(
-                    (value) => DropdownMenuItem<QrErrorCorrection>(
-                      value: value,
-                      child: Text(_correctionLabel(value)),
-                    ),
-                  )
-                  .toList(growable: false),
+              items: _qrEncodeCorrectionItems,
+              selectedItemBuilder: oneLineSelection(_qrEncodeCorrectionItems),
               onChanged: _busy
                   ? null
                   : (value) {

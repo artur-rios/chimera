@@ -99,6 +99,13 @@ final class _DotnetBumpPageState extends State<DotnetBumpPage> {
     });
   }
 
+  /// The choices of the `dotnet-bump-mode` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _dotnetBumpModeItems => [
+    for (final mode in ['explicit', 'major', 'minor', 'patch'])
+      DropdownMenuItem(value: mode, child: Text(_message(mode))),
+  ];
+
   @override
   Widget build(BuildContext context) => ToolPage(
     title: _message('title'),
@@ -121,10 +128,8 @@ final class _DotnetBumpPageState extends State<DotnetBumpPage> {
             initialValue: _mode,
             isExpanded: true,
             decoration: InputDecoration(labelText: _message('mode')),
-            items: [
-              for (final mode in ['explicit', 'major', 'minor', 'patch'])
-                DropdownMenuItem(value: mode, child: Text(_message(mode))),
-            ],
+            items: _dotnetBumpModeItems,
+            selectedItemBuilder: oneLineSelection(_dotnetBumpModeItems),
             onChanged: _busy
                 ? null
                 : (mode) => setState(() {

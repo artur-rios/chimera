@@ -225,6 +225,50 @@ final class _SqlFormatPageState extends State<SqlFormatPage> {
     }
   }
 
+  /// The choices of the `sql-format-dialect` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<SqlDialect>> get _sqlFormatDialectItems => SqlDialect
+      .values
+      .map(
+        (value) => DropdownMenuItem<SqlDialect>(
+          value: value,
+          child: Text(
+            _message('sqlFormat.dialect.${value.value}'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      )
+      .toList(growable: false);
+
+  /// The choices of the `sql-format-indent` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _sqlFormatIndentItems => <int>[2, 4]
+      .map(
+        (value) => DropdownMenuItem<int>(
+          value: value,
+          child: Text(
+            _message('sqlFormat.indent.$value'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      )
+      .toList(growable: false);
+
+  /// The choices of the `sql-format-keyword-case` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<SqlKeywordCase>> get _sqlFormatKeywordCaseItems =>
+      SqlKeywordCase.values
+          .map(
+            (value) => DropdownMenuItem<SqlKeywordCase>(
+              value: value,
+              child: Text(
+                _message('sqlFormat.keywordCase.${value.value}'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+          .toList(growable: false);
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -265,17 +309,8 @@ final class _SqlFormatPageState extends State<SqlFormatPage> {
             decoration: InputDecoration(
               labelText: _message('sqlFormat.dialectLabel'),
             ),
-            items: SqlDialect.values
-                .map(
-                  (value) => DropdownMenuItem<SqlDialect>(
-                    value: value,
-                    child: Text(
-                      _message('sqlFormat.dialect.${value.value}'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _sqlFormatDialectItems,
+            selectedItemBuilder: oneLineSelection(_sqlFormatDialectItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {
@@ -290,17 +325,8 @@ final class _SqlFormatPageState extends State<SqlFormatPage> {
             decoration: InputDecoration(
               labelText: _message('sqlFormat.indentLabel'),
             ),
-            items: <int>[2, 4]
-                .map(
-                  (value) => DropdownMenuItem<int>(
-                    value: value,
-                    child: Text(
-                      _message('sqlFormat.indent.$value'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _sqlFormatIndentItems,
+            selectedItemBuilder: oneLineSelection(_sqlFormatIndentItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {
@@ -315,17 +341,8 @@ final class _SqlFormatPageState extends State<SqlFormatPage> {
             decoration: InputDecoration(
               labelText: _message('sqlFormat.keywordCaseLabel'),
             ),
-            items: SqlKeywordCase.values
-                .map(
-                  (value) => DropdownMenuItem<SqlKeywordCase>(
-                    value: value,
-                    child: Text(
-                      _message('sqlFormat.keywordCase.${value.value}'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+            items: _sqlFormatKeywordCaseItems,
+            selectedItemBuilder: oneLineSelection(_sqlFormatKeywordCaseItems),
             onChanged: _isRunning
                 ? null
                 : (value) => setState(() {

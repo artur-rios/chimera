@@ -263,15 +263,21 @@ final class _DatePageState extends State<DatePage> {
     initialValue: value,
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
-    items: <DropdownMenuItem<DateRepresentation>>[
-      for (final representation in DateRepresentation.values)
-        DropdownMenuItem<DateRepresentation>(
-          value: representation,
-          child: Text(
-            _message('date.representation.${representation.identifier}'),
-          ),
-        ),
-    ],
+    items: _representationItems,
+    selectedItemBuilder: oneLineSelection(_representationItems),
     onChanged: _isRunning ? null : (selected) => onChanged(selected!),
   );
+
+  /// The choices of both representation dropdowns,
+  /// for their menus and their chosen values.
+  List<DropdownMenuItem<DateRepresentation>> get _representationItems =>
+      <DropdownMenuItem<DateRepresentation>>[
+        for (final representation in DateRepresentation.values)
+          DropdownMenuItem<DateRepresentation>(
+            value: representation,
+            child: Text(
+              _message('date.representation.${representation.identifier}'),
+            ),
+          ),
+      ];
 }
