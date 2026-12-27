@@ -626,6 +626,39 @@ Widget _dotnetBuildFailing(String localeTag) => DotnetBuildPage(
 Widget _dotnetBuildUnsupported(String localeTag) =>
     DotnetBuildPage(catalog: _catalog, localeTag: localeTag, supported: false);
 
+/// A finished test run: one test failed, its console output streamed, the
+/// results and the coverage report kept at their paths.
+Future<ChimeraResult<DotnetTestOutput>> _testFails(
+  DotnetTestRequest request, {
+  OperationCancellation? cancellation,
+  void Function(String)? onDiagnostic,
+}) async {
+  onDiagnostic?.call(
+    '  Failed Chimera.Sample.Tests.ProgramTests.GivenAName_WhenGreeted_'
+    'ThenItIsGreeted [12 ms]\n'
+    '  Error Message:\n'
+    '   Assert.Equal() Failure: Strings differ\n'
+    'Failed!  - Failed: 1, Passed: 41, Skipped: 0, Total: 42\n',
+  );
+  return const ChimeraFailure<DotnetTestOutput>(
+    kind: FailureKind.processing,
+    code: 'dotnet.test-failed',
+    messageKey: 'error.dotnet.testFailed',
+    details: <String, Object?>{
+      'exitCode': 1,
+      'resultsDirectory': '/work/tests/TestResults',
+      'reportDirectory': '/work/docs/coverage-report',
+    },
+  );
+}
+
+Widget _dotnetTestFailing(String localeTag) => DotnetTestPage(
+  catalog: _catalog,
+  localeTag: localeTag,
+  tester: _testFails,
+  supported: true,
+);
+
 Widget _dotnetTestUnsupported(String localeTag) =>
     DotnetTestPage(catalog: _catalog, localeTag: localeTag, supported: false);
 
@@ -761,6 +794,19 @@ final List<Screen> screens = <Screen>[
     at: '/dotnet/test',
     shows: <String>['dotnet-test-base', 'dotnet-test'],
     hides: <String>['dotnet-test-status'],
+  ),
+  // A finished run: its failure, the report's paths and the console output
+  // in one panel.
+  Screen(
+    'dotnet-test-result',
+    page: _dotnetTestFailing,
+    steps: const <Step>[Tap('dotnet-test')],
+    shows: const <String>[
+      'dotnet-test-status',
+      'dotnet-test-paths',
+      'dotnet-test-diagnostics',
+    ],
+    showsText: const <String>['error.dotnet.testFailed'],
   ),
   Screen(
     'dotnet-test-unsupported',
