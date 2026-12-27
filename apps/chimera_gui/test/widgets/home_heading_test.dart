@@ -16,7 +16,7 @@ void main() {
   for (final locale in ['en', 'pt-BR']) {
     for (final width in [320.0, 360.0, 768.0, 1440.0]) {
       testWidgets(
-        'GivenAWindow${width.toInt()}WideAndDoubleText${locale}_WhenHomeIsDrawn_ThenTheHeadingIsTheHeaderOnOneLineAtTheInset',
+        'GivenAWindow${width.toInt()}WideAndDoubleText${locale}_WhenHomeIsDrawn_ThenTheHeadingIsTheHeaderAfterTheMarkAtTheInset',
         (tester) async {
           tester.view.physicalSize = Size(width, 900);
           tester.view.devicePixelRatio = 1;
@@ -37,10 +37,21 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(tester.widget<Semantics>(heading).properties.header, isTrue);
-          expect(tester.getSize(name).height, line, reason: 'the name wraps');
+          // The mark's 44 px leave a 320 px window's name, at twice its
+          // size, too narrow for one line: it wraps there (2 lines).
+          expect(tester.getSize(name).height, line * (width == 320 ? 2 : 1));
+          // The brand mark takes the heading's first 32 px and its gap:
+          // the mark stands at the inset, where the name did, and the name
+          // follows it (home_mark_test.dart pins the mark itself).
+          expect(
+            tester.getTopLeft(find.byKey(const Key('home-mark'))).dx,
+            bifrostPageInset(bifrostWindowClassFor(width)),
+          );
           expect(
             tester.getTopLeft(name).dx,
-            bifrostPageInset(bifrostWindowClassFor(width)),
+            bifrostPageInset(bifrostWindowClassFor(width)) +
+                BifrostSpace.s32 +
+                BifrostSpace.s12,
           );
           expect(
             tester.getBottomLeft(name).dy,

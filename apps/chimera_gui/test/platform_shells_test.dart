@@ -300,4 +300,24 @@ void main() {
       expect(cmake, contains('set(BINARY_NAME "chimera_gui")'));
     });
   });
+
+  group('The in-app mark', () {
+    test('Given the pubspec '
+        'When it is read '
+        'Then it declares the mark, whose 2.0x and 3.0x variants sit beside '
+        'it', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+
+      expect(pubspec, contains('    - assets/brand/mark.png'));
+      for (final (path, side) in [
+        ('assets/brand/mark.png', 32),
+        ('assets/brand/2.0x/mark.png', 64),
+        ('assets/brand/3.0x/mark.png', 96),
+      ]) {
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: path);
+        expect(pngSize(file.readAsBytesSync()), (side, side), reason: path);
+      }
+    });
+  });
 }

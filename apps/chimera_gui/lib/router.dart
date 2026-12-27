@@ -600,26 +600,22 @@ GoRouter buildRouter({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // The heading: the name and the description, one block (a
-                // mark may stand beside it).
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Semantics(
-                      key: const Key('app-title-heading'),
-                      header: true,
-                      child: Text(
-                        catalog.lookup(localeTag(), 'app.name'),
-                        style: _homeTitleStyle(context),
-                      ),
+                // The heading: the mark, then the name over the description.
+                HomeHeading(
+                  nameStyle: _homeTitleStyle(context),
+                  name: Semantics(
+                    key: const Key('app-title-heading'),
+                    header: true,
+                    child: Text(
+                      catalog.lookup(localeTag(), 'app.name'),
+                      style: _homeTitleStyle(context),
                     ),
-                    const SizedBox(height: BifrostSpace.s8),
-                    Text(
-                      catalog.lookup(localeTag(), 'app.description'),
-                      style: Theme.of(context).textTheme.bodyLarge
-                          ?.copyWith(color: BifrostColors.of(context).muted),
-                    ),
-                  ],
+                  ),
+                  description: Text(
+                    catalog.lookup(localeTag(), 'app.description'),
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(color: BifrostColors.of(context).muted),
+                  ),
                 ),
                 const SizedBox(height: BifrostSpace.s32),
                 HomeGrid(

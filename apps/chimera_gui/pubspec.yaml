@@ -52,6 +52,9 @@ flutter:
   assets:
     - fonts/OFL.txt
     - fonts/README.md
+    # Chimera's mark from Bifrost's icon set (logos/chimera/dist/flutter),
+    # with its 2.0x and 3.0x variants beside it.
+    - assets/brand/mark.png
   fonts:
     - family: Noto Color Emoji
       fonts:

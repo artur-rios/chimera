@@ -46,6 +46,70 @@ class HomeFrame extends StatelessWidget {
   );
 }
 
+/// Home's heading block: the brand mark, then [name] over [description].
+///
+/// The mark is [BifrostSpace.s32] square (Bifrost's tile for Chimera, which
+/// reads the same on a light and a dark page) at the start of the block,
+/// centred on the first line of the name, [BifrostSpace.s12] before the text.
+/// The text keeps its own widths: it fills what is left of the block and the
+/// name wraps there, so the description stands under the name, not under the
+/// mark. The mark is out of semantics and out of the focus order: the name
+/// says it.
+class HomeHeading extends StatelessWidget {
+  const HomeHeading({
+    required this.name,
+    required this.nameStyle,
+    required this.description,
+    super.key,
+  });
+
+  /// The name, already carrying its header semantics, set in [nameStyle].
+  final Widget name;
+
+  /// The style [name] is drawn in: its first line's height centres the mark.
+  final TextStyle? nameStyle;
+
+  /// The description, under the name.
+  final Widget description;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = nameStyle;
+    final firstLine = MediaQuery.textScalerOf(context)
+        .scale((style?.fontSize ?? 0) * (style?.height ?? 1));
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          height: math.max(firstLine, BifrostSpace.s32),
+          child: const Center(
+            child: Image(
+              key: Key('home-mark'),
+              image: AssetImage('assets/brand/mark.png'),
+              width: BifrostSpace.s32,
+              height: BifrostSpace.s32,
+              // The name says it.
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
+        const SizedBox(width: BifrostSpace.s12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              name,
+              const SizedBox(height: BifrostSpace.s8),
+              description,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Home's tools in rows of equal cells, in the order of [children], row by
 /// row, so that reading order (and with it Tab) follows that order at
 /// every width.
