@@ -3,6 +3,7 @@ import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'look.dart';
 import 'tool_page.dart';
 
 typedef UpdateCheckCallback =
@@ -185,11 +186,9 @@ final class _UpdatePageState extends State<UpdatePage> {
           const SizedBox(height: BifrostSpace.s12),
           Text(widget.catalog.lookup(widget.localeTag, 'update.description')),
           const SizedBox(height: BifrostSpace.s24),
-          // The check keeps the theme's tonal look: once a release is found,
-          // its install button under it (a FilledButton) is the page's
-          // primary action, as the two differed before the redesign.
           ElevatedButton.icon(
             key: const Key('update-check-action'),
+            style: primaryActionStyle(context),
             onPressed: _checking || _applying || _updatePending ? null : _check,
             icon: const Icon(Icons.system_update_alt),
             label: Text(

@@ -1,7 +1,6 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/chimera_theme.dart';
-import 'package:chimera_gui/tool_page.dart';
 import 'package:chimera_gui/update_page.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -82,45 +81,38 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      'Given${brightness.name}Theme_WhenAnUpdateIsFound_ThenInstallIsThePrimaryActionAndCheckTheTonalOne',
+      'Given${brightness.name}Theme_WhenThePageIsOpen_ThenItIsAToolPageWhoseCheckIsThePrimaryAction',
+      (tester) async {
+        await pumpPage(tester, brightness: brightness);
+
+        expectToolPage(
+          tester,
+          submit: control('check-action'),
+          first: find.descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.text('Check for updates'),
+          ),
+        );
+      },
+    );
+
+    // Install, a FilledButton since its first release, has the primary
+    // look of its own: once a release is found the page shows two primary
+    // actions, check above install (the owner's list says so).
+    testWidgets(
+      'Given${brightness.name}Theme_WhenAnUpdateIsFound_ThenInstallHasThePrimaryLookToo',
       (tester) async {
         await pumpPage(tester, brightness: brightness);
         await check(tester);
         final scheme = Theme.of(tester.element(control('check-action')));
 
-        expect(find.byType(ToolPage), findsOneWidget);
-        expect(find.byType(SingleChildScrollView), findsOneWidget);
         expect(
           fill(tester, control('apply-action')),
           scheme.colorScheme.primary,
         );
         expect(
           fill(tester, control('check-action')),
-          scheme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
-          reason: 'the theme\'s own ElevatedButton, Bifrost\'s tonal one',
-        );
-        expect(
-          fill(tester, control('check-action')),
-          isNot(scheme.colorScheme.primary),
-        );
-        expect(
-          tester
-              .getTopLeft(
-                find.descendant(
-                  of: find.byType(SingleChildScrollView),
-                  matching: find.text('Check for updates'),
-                ),
-              )
-              .dx,
-          tester
-              .getTopLeft(
-                find.descendant(
-                  of: find.byType(AppBar),
-                  matching: find.text('Check for updates'),
-                ),
-              )
-              .dx,
-          reason: 'the content starts under the title',
+          scheme.colorScheme.primary,
         );
       },
     );
