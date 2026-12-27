@@ -19,7 +19,6 @@ void main() {
   /// nothing as the pages move.
   const allowed = <String, String>{
     // Task 8: the generators, the native forms and the update page.
-    'lib/card_page.dart': 'Task 8',
     'lib/dotnet_build_page.dart': 'Task 8',
     'lib/dotnet_bump_page.dart': 'Task 8',
     'lib/dotnet_clean_page.dart': 'Task 8',
@@ -27,11 +26,7 @@ void main() {
     'lib/dotnet_project_page.dart': 'Task 8',
     'lib/dotnet_tag_page.dart': 'Task 8',
     'lib/dotnet_test_page.dart': 'Task 8',
-    'lib/identity_document_page.dart': 'Task 8',
-    'lib/lorem_page.dart': 'Task 8',
     'lib/minimal_library_page.dart': 'Task 8',
-    'lib/password_page.dart': 'Task 8',
-    'lib/person_page.dart': 'Task 8',
     'lib/project_template_page.dart': 'Task 8',
     'lib/type_periodic_page.dart': 'Task 8',
     'lib/update_page.dart': 'Task 8',
