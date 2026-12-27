@@ -272,11 +272,13 @@ final class _CardPageState extends State<CardPage> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: BifrostSpace.s8),
-                      Text(
-                        _label('syntheticLabel'),
-                        key: const Key('card-synthetic-label'),
-                        style: Theme.of(context).textTheme.labelLarge,
+                      WarningLine(
+                        child: Text(
+                          _label('syntheticLabel'),
+                          key: const Key('card-synthetic-label'),
+                        ),
                       ),
+                      const SizedBox(height: BifrostSpace.s8),
                       SelectableText(
                         output.values.join('\n'),
                         key: const Key('card-output'),

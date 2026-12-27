@@ -324,11 +324,13 @@ final class _IdentityDocumentPageState extends State<IdentityDocumentPage> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: BifrostSpace.s8),
-                      Text(
-                        _label('syntheticLabel'),
-                        key: const Key('identity-document-synthetic-label'),
-                        style: Theme.of(context).textTheme.labelLarge,
+                      WarningLine(
+                        child: Text(
+                          _label('syntheticLabel'),
+                          key: const Key('identity-document-synthetic-label'),
+                        ),
                       ),
+                      const SizedBox(height: BifrostSpace.s8),
                       SelectableText(
                         output.values.join('\n'),
                         key: const Key('identity-document-output'),

@@ -313,11 +313,13 @@ final class _PersonPageState extends State<PersonPage> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: BifrostSpace.s8),
-                      Text(
-                        _label('syntheticLabel'),
-                        key: const Key('person-synthetic-label'),
-                        style: Theme.of(context).textTheme.labelLarge,
+                      WarningLine(
+                        child: Text(
+                          _label('syntheticLabel'),
+                          key: const Key('person-synthetic-label'),
+                        ),
                       ),
+                      const SizedBox(height: BifrostSpace.s8),
                       SelectableText(
                         _formatPeople(output),
                         key: const Key('person-output'),

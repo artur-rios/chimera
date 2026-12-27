@@ -147,6 +147,37 @@ void main() {
         },
       );
 
+      if (page.synthetic) {
+        for (final brightness in Brightness.values) {
+          testWidgets(
+            'Given${brightness.name}ThemeAndAResult_WhenItIsShown_ThenItsSyntheticNoticeIsAWarningLineAboveTheRecords',
+            (tester) async {
+              await pumpPage(tester, brightness: brightness);
+              await showResult(tester);
+              final notice = control('synthetic-label');
+              final line = find.ancestor(
+                of: notice,
+                matching: find.byType(WarningLine),
+              );
+
+              expectWarningLine(tester, notice);
+              expect(
+                find.descendant(
+                  of: line,
+                  matching: find.byIcon(Icons.warning_amber_outlined),
+                ),
+                findsOneWidget,
+              );
+              expect(
+                tester.getTopLeft(control('output')).dy -
+                    tester.getBottomLeft(line).dy,
+                BifrostSpace.s8,
+              );
+            },
+          );
+        }
+      }
+
       testWidgets(
         'GivenAResult_WhenItIsShown_ThenItsCopyAndSaveStandApartUnderThePanel',
         (tester) async {
