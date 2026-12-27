@@ -147,6 +147,16 @@ void main() {
       },
     );
 
+    test('Given the shell '
+        'When it is read '
+        'Then it tells the browser both themes are drawn, once', () {
+      expect(
+        shell,
+        contains('<meta name="color-scheme" content="light dark">'),
+      );
+      expect(RegExp('name="color-scheme"').allMatches(shell), hasLength(1));
+    });
+
     test('Given the manifest '
         'When it is read '
         "Then it names the four icons and its colours are Bifrost's logo "
