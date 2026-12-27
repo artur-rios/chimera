@@ -20,7 +20,6 @@ void main() {
   const allowed = <String, String>{
     // Task 8: the generators, the native forms and the update page.
     'lib/dotnet_bump_page.dart': 'Task 8',
-    'lib/dotnet_clean_page.dart': 'Task 8',
     'lib/dotnet_library_page.dart': 'Task 8',
     'lib/dotnet_project_page.dart': 'Task 8',
     'lib/dotnet_tag_page.dart': 'Task 8',
