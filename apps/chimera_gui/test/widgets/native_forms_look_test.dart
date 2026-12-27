@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_gui/chimera_theme.dart';
+import 'package:chimera_gui/dotnet_bump_page.dart';
 import 'package:chimera_gui/dotnet_clean_page.dart';
+import 'package:chimera_gui/dotnet_tag_page.dart';
 import 'package:chimera_gui/look.dart';
 import 'package:chimera_gui/result_panel.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
@@ -11,6 +15,9 @@ import 'package:material_ui/material_ui.dart';
 import '../support/page_look.dart';
 
 const _catalog = MessageCatalog();
+
+/// A long refusal from a service, so that a narrow window wraps it.
+const _refusal = 'dotnetClean.invalidRoot';
 
 /// One native form, as its look test needs it.
 final class _Form {
@@ -73,6 +80,42 @@ final class _CleanGateway implements DotnetCleanGateway {
 
 Finder _key(String key) => find.byKey(Key(key));
 
+/// A service that refuses with [_refusal].
+final class _Refuses<Q, R> implements OperationService<Q, R> {
+  const _Refuses();
+
+  @override
+  Future<ChimeraResult<R>> execute(Q request) async => ChimeraFailure<R>(
+    kind: FailureKind.validation,
+    code: 'refused',
+    messageKey: _refusal,
+  );
+}
+
+/// The tag service: refuses with [_refusal], or never answers when
+/// [pending].
+final class _TagService implements DotnetTagOperationService {
+  const _TagService({this.pending = false});
+
+  final bool pending;
+
+  @override
+  Future<ChimeraResult<DotnetTagOutput>> execute(
+    DotnetTagRequest request, {
+    OperationCancellation? cancellation,
+  }) async {
+    if (pending) return Completer<ChimeraResult<DotnetTagOutput>>().future;
+    return const ChimeraFailure<DotnetTagOutput>(
+      kind: FailureKind.validation,
+      code: 'refused',
+      messageKey: _refusal,
+    );
+  }
+}
+
+/// The refusal's words, as a page shows them.
+Finder _refused() => find.text(_catalog.lookup('en', _refusal));
+
 /// The native forms drawn from the shared pieces (plan Task 8): what their
 /// behaviour tests do not pin.
 void main() {
@@ -92,6 +135,41 @@ void main() {
       maxWidth: 800,
       unsupported: 'dotnetClean.unsupported',
       refusedAction: _Refused.absent,
+    ),
+    'dotnet bump': _Form(
+      page: ({required supported}) => DotnetBumpPage(
+        catalog: _catalog,
+        localeTag: 'en',
+        supported: supported,
+        service: const _Refuses<DotnetBumpRequest, DotnetBumpOutput>(),
+      ),
+      action: _key('dotnet-bump-apply'),
+      first: _key('dotnet-bump-project'),
+      inputs: {
+        'project': _key('dotnet-bump-project'),
+        'mode': _key('dotnet-bump-mode'),
+        'version': _key('dotnet-bump-version'),
+      },
+      showResult: (tester) async {
+        await tester.enterText(_key('dotnet-bump-version'), '2.0.0');
+        await tapInView(tester, _key('dotnet-bump-apply'));
+      },
+      result: _refused(),
+      maxWidth: 800,
+      unsupported: 'dotnetBump.unsupported',
+      refusedAction: _Refused.absent,
+    ),
+    'dotnet tag': _Form(
+      page: ({required supported}) =>
+          const DotnetTagPage(service: _TagService()),
+      action: _key('dotnet-tag-create'),
+      first: _key('dotnet-tag-project'),
+      inputs: {
+        'project': _key('dotnet-tag-project'),
+        'remote': _key('dotnet-tag-remote'),
+      },
+      showResult: (tester) => tapInView(tester, _key('dotnet-tag-create')),
+      result: _refused(),
     ),
   };
 
@@ -253,6 +331,29 @@ void main() {
         expect(
           tester.getTopLeft(_key('dotnet-clean-delete')).dy -
               tester.getBottomLeft(panel).dy,
+          BifrostSpace.s8,
+        );
+      },
+    );
+  });
+
+  group('dotnet tag', () {
+    testWidgets(
+      'GivenATagBeingCreated_WhenItsCancelIsShown_ThenItStandsApartUnderTheCreateButton',
+      (tester) async {
+        await pumpLook(
+          tester,
+          MaterialApp(
+            theme: ChimeraTheme.light(),
+            home: const DotnetTagPage(service: _TagService(pending: true)),
+          ),
+        );
+        await tester.tap(_key('dotnet-tag-create'));
+        await tester.pump();
+
+        expect(
+          tester.getTopLeft(_key('dotnet-tag-cancel')).dy -
+              tester.getBottomLeft(_key('dotnet-tag-create')).dy,
           BifrostSpace.s8,
         );
       },

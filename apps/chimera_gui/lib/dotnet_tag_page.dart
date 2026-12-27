@@ -1,8 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_tag_runtime.dart';
+import 'tool_page.dart';
 
 final class DotnetTagPage extends StatefulWidget {
   const DotnetTagPage({super.key, this.localeTag = 'en', this.service});
@@ -59,66 +61,53 @@ final class _DotnetTagPageState extends State<DotnetTagPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('dotnetTag.title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                key: const Key('dotnet-tag-project'),
-                controller: _project,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: _message('dotnetTag.project'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                key: const Key('dotnet-tag-push'),
-                value: _push,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _push = value),
-                title: Text(_message('dotnetTag.push')),
-              ),
-              TextField(
-                key: const Key('dotnet-tag-remote'),
-                controller: _remote,
-                enabled: !_busy && _push,
-                decoration: InputDecoration(
-                  labelText: _message('dotnetTag.remote'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('dotnet-tag-create'),
-                onPressed: _busy ? null : _create,
-                child: Text(
-                  _message(_busy ? 'dotnetTag.busy' : 'dotnetTag.create'),
-                ),
-              ),
-              if (_busy)
-                TextButton(
-                  key: const Key('dotnet-tag-cancel'),
-                  onPressed: () => _cancellation?.cancel(),
-                  child: Text(_message('dotnetTag.cancel')),
-                ),
-              if (_result != null) ...[
-                const SizedBox(height: 16),
-                Semantics(
-                  liveRegion: true,
-                  child: SelectionArea(child: Text(_result!)),
-                ),
-              ],
-            ],
-          ),
+  Widget build(BuildContext context) => ToolPage(
+    title: _message('dotnetTag.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const Key('dotnet-tag-project'),
+          controller: _project,
+          enabled: !_busy,
+          decoration: InputDecoration(labelText: _message('dotnetTag.project')),
         ),
-      ),
+        const SizedBox(height: BifrostSpace.s12),
+        SwitchListTile(
+          key: const Key('dotnet-tag-push'),
+          value: _push,
+          onChanged: _busy ? null : (value) => setState(() => _push = value),
+          title: Text(_message('dotnetTag.push')),
+        ),
+        const SizedBox(height: BifrostSpace.s12),
+        TextField(
+          key: const Key('dotnet-tag-remote'),
+          controller: _remote,
+          enabled: !_busy && _push,
+          decoration: InputDecoration(labelText: _message('dotnetTag.remote')),
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        FilledButton(
+          key: const Key('dotnet-tag-create'),
+          onPressed: _busy ? null : _create,
+          child: Text(_message(_busy ? 'dotnetTag.busy' : 'dotnetTag.create')),
+        ),
+        if (_busy) ...[
+          const SizedBox(height: BifrostSpace.s8),
+          TextButton(
+            key: const Key('dotnet-tag-cancel'),
+            onPressed: () => _cancellation?.cancel(),
+            child: Text(_message('dotnetTag.cancel')),
+          ),
+        ],
+        if (_result != null) ...[
+          const SizedBox(height: BifrostSpace.s16),
+          Semantics(
+            liveRegion: true,
+            child: SelectionArea(child: Text(_result!)),
+          ),
+        ],
+      ],
     ),
   );
 }

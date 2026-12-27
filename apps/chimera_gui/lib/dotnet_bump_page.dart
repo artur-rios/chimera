@@ -1,8 +1,11 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_bump_runtime.dart';
+import 'look.dart';
+import 'tool_page.dart';
 
 final class DotnetBumpPage extends StatefulWidget {
   const DotnetBumpPage({
@@ -97,68 +100,64 @@ final class _DotnetBumpPageState extends State<DotnetBumpPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_service == null)
-                Text(_message('unsupported'))
-              else ...[
-                TextField(
-                  key: const Key('dotnet-bump-project'),
-                  controller: _project,
-                  enabled: !_busy,
-                  decoration: InputDecoration(labelText: _message('project')),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  key: const Key('dotnet-bump-mode'),
-                  initialValue: _mode,
-                  decoration: InputDecoration(labelText: _message('mode')),
-                  items: [
-                    for (final mode in ['explicit', 'major', 'minor', 'patch'])
-                      DropdownMenuItem(
-                        value: mode,
-                        child: Text(_message(mode)),
-                      ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (mode) => setState(() {
-                          _mode = mode!;
-                          _status = null;
-                        }),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('dotnet-bump-version'),
-                  controller: _version,
-                  enabled: !_busy && _mode == 'explicit',
-                  decoration: InputDecoration(labelText: _message('version')),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('dotnet-bump-apply'),
-                  onPressed: _busy ? null : _apply,
-                  child: Text(_message('apply')),
-                ),
-                if (_busy) const LinearProgressIndicator(),
-                if (_status != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: SelectionArea(child: Text(_status!)),
-                  ),
-              ],
-            ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _message('title'),
+    maxWidth: 800,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_service == null)
+          MutedLine(child: Text(_message('unsupported')))
+        else ...[
+          TextField(
+            key: const Key('dotnet-bump-project'),
+            controller: _project,
+            enabled: !_busy,
+            decoration: InputDecoration(labelText: _message('project')),
           ),
-        ),
-      ),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('dotnet-bump-mode'),
+            initialValue: _mode,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: _message('mode')),
+            items: [
+              for (final mode in ['explicit', 'major', 'minor', 'patch'])
+                DropdownMenuItem(value: mode, child: Text(_message(mode))),
+            ],
+            onChanged: _busy
+                ? null
+                : (mode) => setState(() {
+                    _mode = mode!;
+                    _status = null;
+                  }),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('dotnet-bump-version'),
+            controller: _version,
+            enabled: !_busy && _mode == 'explicit',
+            decoration: InputDecoration(labelText: _message('version')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          FilledButton(
+            key: const Key('dotnet-bump-apply'),
+            onPressed: _busy ? null : _apply,
+            child: Text(_message('apply')),
+          ),
+          if (_busy) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            const LinearProgressIndicator(),
+          ],
+          if (_status != null) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: SelectionArea(child: Text(_status!)),
+            ),
+          ],
+        ],
+      ],
     ),
   );
 }
