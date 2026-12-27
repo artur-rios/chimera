@@ -200,3 +200,21 @@ void expectWholeInView(WidgetTester tester, Map<String, Finder> targets) {
     expect(rect.right, lessThanOrEqualTo(view.right), reason: name);
   }
 }
+
+/// [line] is a `Text.rich` that reads a label and then [value]: the value
+/// (data a user copies) is set in the mono, the label in the line's own
+/// face (the cron and date pages' "label: value" lines).
+void expectMonoValue(WidgetTester tester, Finder line, String value) {
+  final span = tester.widget<Text>(line).textSpan! as TextSpan;
+  final values = [
+    for (final child in span.children ?? const <InlineSpan>[])
+      if (child is TextSpan && child.text == value) child,
+  ];
+  expect(values, hasLength(1), reason: 'the value is one span of its own');
+  expect(values.single.style?.fontFamily, BifrostTextStyles.mono.fontFamily);
+  expect(
+    span.style?.fontFamily ?? tester.widget<Text>(line).style?.fontFamily,
+    isNot(BifrostTextStyles.mono.fontFamily),
+    reason: 'the label is in the text face',
+  );
+}

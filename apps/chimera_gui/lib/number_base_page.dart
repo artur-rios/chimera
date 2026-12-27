@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef NumberBaseFilePicker = Future<String?> Function();
 typedef NumberBaseFileSaver = Future<bool> Function(
@@ -231,134 +236,112 @@ final class _NumberBasePageState extends State<NumberBasePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('numberBase.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('number-base-input'),
-                    controller: _inputController,
-                    autofocus: true,
-                    enabled: !_isRunning,
-                    textInputAction: TextInputAction.done,
-                    onChanged: (_) {
-                      if (!_isRunning) setState(_clearFeedback);
-                    },
-                    onSubmitted: _isRunning ? null : (_) => _submit(),
-                    decoration: InputDecoration(
-                      labelText: _message('numberBase.inputLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('number-base-file'),
-                    onPressed: _isRunning ? null : _loadFile,
-                    icon: const Icon(Icons.file_open),
-                    label: Text(_message('numberBase.fileAction')),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('number-base-paste'),
-                    onPressed: _isRunning ? null : _paste,
-                    icon: const Icon(Icons.content_paste),
-                    label: Text(_message('numberBase.pasteAction')),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    key: const Key('number-base-source'),
-                    initialValue: _sourceBase,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: _message('numberBase.sourceBaseLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: _baseItems(),
-                    onChanged: _isRunning ? null : _selectSourceBase,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    key: const Key('number-base-target'),
-                    initialValue: _targetBase,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: _message('numberBase.targetBaseLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: _baseItems(),
-                    onChanged: _isRunning ? null : _selectTargetBase,
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    key: const Key('number-base-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('numberBase.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('number-base-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Semantics(liveRegion: true, child: Text(notice)),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      key: const Key('number-base-result-semantics'),
-                      liveRegion: true,
-                      label: _message('numberBase.resultLabel'),
-                      value: output.converted,
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: SelectableText(
-                          output.converted,
-                          key: const Key('number-base-result'),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('number-base-copy'),
-                      onPressed: _isRunning ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_message('numberBase.copyAction')),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('number-base-save'),
-                      onPressed: _isRunning ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_message('numberBase.saveAction')),
-                    ),
-                  ],
-                ],
-              ),
+    return ToolPage(
+      title: _message('numberBase.pageTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('number-base-input'),
+            controller: _inputController,
+            autofocus: true,
+            enabled: !_isRunning,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) {
+              if (!_isRunning) setState(_clearFeedback);
+            },
+            onSubmitted: _isRunning ? null : (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: _message('numberBase.inputLabel'),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('number-base-file'),
+            onPressed: _isRunning ? null : _loadFile,
+            icon: const Icon(Icons.file_open),
+            label: Text(_message('numberBase.fileAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('number-base-paste'),
+            onPressed: _isRunning ? null : _paste,
+            icon: const Icon(Icons.content_paste),
+            label: Text(_message('numberBase.pasteAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          DropdownButtonFormField<int>(
+            key: const Key('number-base-source'),
+            initialValue: _sourceBase,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _message('numberBase.sourceBaseLabel'),
+            ),
+            items: _baseItems(),
+            onChanged: _isRunning ? null : _selectSourceBase,
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          DropdownButtonFormField<int>(
+            key: const Key('number-base-target'),
+            initialValue: _targetBase,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _message('numberBase.targetBaseLabel'),
+            ),
+            items: _baseItems(),
+            onChanged: _isRunning ? null : _selectTargetBase,
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          ElevatedButton(
+            key: const Key('number-base-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('numberBase.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('number-base-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(liveRegion: true, child: Text(notice)),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              key: const Key('number-base-result-semantics'),
+              liveRegion: true,
+              label: _message('numberBase.resultLabel'),
+              value: output.converted,
+              child: ResultPanel(
+                child: SelectableText(
+                  output.converted,
+                  key: const Key('number-base-result'),
+                  style: monoOf(context),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('number-base-copy'),
+              onPressed: _isRunning ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_message('numberBase.copyAction')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('number-base-save'),
+              onPressed: _isRunning ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_message('numberBase.saveAction')),
+            ),
+          ],
+        ],
       ),
     );
   }

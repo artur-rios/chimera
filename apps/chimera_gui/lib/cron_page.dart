@@ -1,9 +1,14 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef CronFilePicker = Future<String?> Function();
 
@@ -141,92 +146,79 @@ final class _CronPageState extends State<CronPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('cron.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('cron-expression'),
-                    controller: _expressionController,
-                    decoration: InputDecoration(
-                      labelText: _message('cron.expressionLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('cron-file'),
-                    onPressed: _isRunning ? null : _loadFile,
-                    icon: const Icon(Icons.file_open),
-                    label: Text(_message('cron.fileAction')),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('cron-time-zone'),
-                    controller: _timeZoneController,
-                    decoration: InputDecoration(
-                      labelText: _message('cron.timeZoneLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('cron-count'),
-                    controller: _countController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: _message('cron.countLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('cron-reference'),
-                    controller: _referenceController,
-                    decoration: InputDecoration(
-                      labelText: _message('cron.referenceLabel'),
-                      helperText: _message('cron.referenceHelp'),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    key: const Key('cron-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('cron.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('cron-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: _CronResultView(
-                        output: output,
-                        catalog: widget.catalog,
-                        localeTag: widget.localeTag,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+    return ToolPage(
+      title: _message('cron.pageTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('cron-expression'),
+            controller: _expressionController,
+            decoration: InputDecoration(
+              labelText: _message('cron.expressionLabel'),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('cron-file'),
+            onPressed: _isRunning ? null : _loadFile,
+            icon: const Icon(Icons.file_open),
+            label: Text(_message('cron.fileAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('cron-time-zone'),
+            controller: _timeZoneController,
+            decoration: InputDecoration(
+              labelText: _message('cron.timeZoneLabel'),
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('cron-count'),
+            controller: _countController,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: _message('cron.countLabel')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('cron-reference'),
+            controller: _referenceController,
+            decoration: InputDecoration(
+              labelText: _message('cron.referenceLabel'),
+              helperText: _message('cron.referenceHelp'),
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s24),
+          ElevatedButton(
+            key: const Key('cron-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('cron.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('cron-error')),
+              ),
+            ),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              liveRegion: true,
+              child: ResultPanel(
+                child: _CronResultView(
+                  output: output,
+                  catalog: widget.catalog,
+                  localeTag: widget.localeTag,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -245,6 +237,19 @@ final class _CronResultView extends StatelessWidget {
 
   String _message(String key) => catalog.lookup(localeTag, key);
 
+  Widget _labelled(
+    BuildContext context,
+    String label,
+    String value, {
+    TextStyle? style,
+  }) => Text.rich(
+    TextSpan(
+      text: '$label: ',
+      children: <InlineSpan>[TextSpan(text: value, style: monoOf(context))],
+    ),
+    style: style,
+  );
+
   @override
   Widget build(BuildContext context) {
     final evaluation = output.evaluation;
@@ -261,19 +266,32 @@ final class _CronResultView extends StatelessWidget {
       key: const Key('cron-result'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          '${_message('cron.scheduleLabel')}: ${evaluation.normalizedExpression}',
+        // The expression and the occurrences are data (a user copies them
+        // into a crontab or a log): their values are in the mono, their
+        // labels in the line's own face.
+        _labelled(
+          context,
+          _message('cron.scheduleLabel'),
+          evaluation.normalizedExpression,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: BifrostSpace.s8),
         Text('${_message('cron.timeZoneLabel')}: ${evaluation.timeZone}'),
-        const SizedBox(height: 8),
+        const SizedBox(height: BifrostSpace.s8),
         Text('${_message('cron.explanationLabel')}: $fieldDescription'),
-        const SizedBox(height: 12),
+        const SizedBox(height: BifrostSpace.s12),
         for (final occurrence in evaluation.previous)
-          Text('${_message('cron.previousLabel')}: ${occurrence.localIso8601}'),
+          _labelled(
+            context,
+            _message('cron.previousLabel'),
+            occurrence.localIso8601,
+          ),
         for (final occurrence in evaluation.next)
-          Text('${_message('cron.nextLabel')}: ${occurrence.localIso8601}'),
+          _labelled(
+            context,
+            _message('cron.nextLabel'),
+            occurrence.localIso8601,
+          ),
       ],
     );
   }
