@@ -34,11 +34,13 @@ final class _RunPage {
   });
 
   /// The page, [supported] or not, its run printing [_compilerLine] and then
-  /// failing, or succeeding when [succeeds]; with a [gate], the run waits
+  /// failing, or succeeding when [succeeds], or ending as the user cancelled
+  /// it when [cancels]; with a [gate], the run waits
   /// for it before it ends.
   final Widget Function({
     required bool supported,
     bool succeeds,
+    bool cancels,
     Future<void>? gate,
   })
   page;
@@ -77,30 +79,38 @@ void main() {
 
   final pages = <String, _RunPage>{
     'build': _RunPage(
-      page: ({required supported, succeeds = false, gate}) => DotnetBuildPage(
-        catalog: catalog,
-        localeTag: 'en',
-        supported: supported,
-        builder: (request, {cancellation, onDiagnostic}) async {
-          onDiagnostic?.call(_compilerLine);
-          await gate;
-          if (succeeds) {
-            return const ChimeraSuccess<DotnetBuildOutput>(
-              DotnetBuildOutput(
-                solution: '/work/src/Chimera.sln',
-                configurations: ['Debug', 'Release'],
-                diagnostics: '',
-              ),
-            );
-          }
-          return const ChimeraFailure<DotnetBuildOutput>(
-            kind: FailureKind.processing,
-            code: 'dotnet.command-failed',
-            messageKey: 'error.dotnet.commandFailed',
-            details: <String, Object?>{'exitCode': 1},
-          );
-        },
-      ),
+      page: ({required supported, succeeds = false, cancels = false, gate}) =>
+          DotnetBuildPage(
+            catalog: catalog,
+            localeTag: 'en',
+            supported: supported,
+            builder: (request, {cancellation, onDiagnostic}) async {
+              onDiagnostic?.call(_compilerLine);
+              await gate;
+              if (cancels) {
+                return const ChimeraFailure<DotnetBuildOutput>(
+                  kind: FailureKind.processing,
+                  code: 'dotnet.cancelled',
+                  messageKey: 'error.dotnet.cancelled',
+                );
+              }
+              if (succeeds) {
+                return const ChimeraSuccess<DotnetBuildOutput>(
+                  DotnetBuildOutput(
+                    solution: '/work/src/Chimera.sln',
+                    configurations: ['Debug', 'Release'],
+                    diagnostics: '',
+                  ),
+                );
+              }
+              return const ChimeraFailure<DotnetBuildOutput>(
+                kind: FailureKind.processing,
+                code: 'dotnet.command-failed',
+                messageKey: 'error.dotnet.commandFailed',
+                details: <String, Object?>{'exitCode': 1},
+              );
+            },
+          ),
       action: 'dotnet-build',
       first: 'dotnet-source',
       inputs: ['dotnet-source', 'dotnet-solution', 'dotnet-configuration'],
@@ -110,35 +120,43 @@ void main() {
       controls: {'no-restore': find.byType(CheckboxListTile)},
     ),
     'test': _RunPage(
-      page: ({required supported, succeeds = false, gate}) => DotnetTestPage(
-        catalog: catalog,
-        localeTag: 'en',
-        supported: supported,
-        tester: (request, {cancellation, onDiagnostic}) async {
-          onDiagnostic?.call(_compilerLine);
-          await gate;
-          if (succeeds) {
-            return const ChimeraSuccess<DotnetTestOutput>(
-              DotnetTestOutput(
-                resultsDirectory: '/work/tests/TestResults',
-                reportDirectory: '/work/docs/coverage-report',
-                projectsTested: 1,
-                noTests: false,
-              ),
-            );
-          }
-          return const ChimeraFailure<DotnetTestOutput>(
-            kind: FailureKind.processing,
-            code: 'dotnet.command-failed',
-            messageKey: 'error.dotnet.commandFailed',
-            details: <String, Object?>{
-              'exitCode': 1,
-              'resultsDirectory': '/work/tests/TestResults',
-              'reportDirectory': '/work/docs/coverage-report',
+      page: ({required supported, succeeds = false, cancels = false, gate}) =>
+          DotnetTestPage(
+            catalog: catalog,
+            localeTag: 'en',
+            supported: supported,
+            tester: (request, {cancellation, onDiagnostic}) async {
+              onDiagnostic?.call(_compilerLine);
+              await gate;
+              if (cancels) {
+                return const ChimeraFailure<DotnetTestOutput>(
+                  kind: FailureKind.processing,
+                  code: 'dotnet.cancelled',
+                  messageKey: 'error.dotnet.testCancelled',
+                );
+              }
+              if (succeeds) {
+                return const ChimeraSuccess<DotnetTestOutput>(
+                  DotnetTestOutput(
+                    resultsDirectory: '/work/tests/TestResults',
+                    reportDirectory: '/work/docs/coverage-report',
+                    projectsTested: 1,
+                    noTests: false,
+                  ),
+                );
+              }
+              return const ChimeraFailure<DotnetTestOutput>(
+                kind: FailureKind.processing,
+                code: 'dotnet.command-failed',
+                messageKey: 'error.dotnet.commandFailed',
+                details: <String, Object?>{
+                  'exitCode': 1,
+                  'resultsDirectory': '/work/tests/TestResults',
+                  'reportDirectory': '/work/docs/coverage-report',
+                },
+              );
             },
-          );
-        },
-      ),
+          ),
       action: 'dotnet-test',
       first: 'dotnet-test-base',
       inputs: ['dotnet-test-base'],
@@ -156,6 +174,7 @@ void main() {
       WidgetTester tester, {
       bool supported = true,
       bool succeeds = false,
+      bool cancels = false,
       Future<void>? gate,
       Size size = const Size(768, 1024),
       double textScale = 1,
@@ -165,7 +184,12 @@ void main() {
       MaterialApp(
         theme: ChimeraTheme.light(),
         darkTheme: ChimeraTheme.dark(),
-        home: run.page(supported: supported, succeeds: succeeds, gate: gate),
+        home: run.page(
+          supported: supported,
+          succeeds: succeeds,
+          cancels: cancels,
+          gate: gate,
+        ),
       ),
       size: size,
       textScale: textScale,
@@ -243,6 +267,41 @@ void main() {
               ),
               findsOneWidget,
               reason: 'the line wraps the live region, which keeps its text',
+            );
+          },
+        );
+      }
+
+      for (final brightness in Brightness.values) {
+        testWidgets(
+          'Given${brightness.name}ThemeAndACancelledRun_WhenItEnds_ThenItsStatusStaysAPlainLineInTheBodyColour',
+          (tester) async {
+            await pumpPage(tester, cancels: true, brightness: brightness);
+            await runIt(tester);
+            final status = control(run.status);
+            final drawn = tester
+                .widget<RichText>(
+                  find.descendant(of: status, matching: find.byType(RichText)),
+                )
+                .text
+                .style!
+                .color;
+
+            expect(status, findsOneWidget);
+            expect(
+              find.ancestor(
+                of: status,
+                matching: find.byWidgetPredicate(
+                  (widget) => widget is FailureLine || widget is WarningLine,
+                ),
+              ),
+              findsNothing,
+            );
+            expect(find.byIcon(Icons.error_outline), findsNothing);
+            expect(
+              drawn,
+              Theme.of(tester.element(status)).textTheme.bodyMedium!.color,
+              reason: 'the body colour, not the error colour',
             );
           },
         );

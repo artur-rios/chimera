@@ -30,6 +30,11 @@ class DotnetTestPage extends StatefulWidget {
   State<DotnetTestPage> createState() => _DotnetTestPageState();
 }
 
+/// The message keys of a test run the user cancelled. The service reports a
+/// cancel as a failure, but the user asked for it: its status stays a plain
+/// line, not a failure's (ruling C39).
+const _cancelKeys = {'error.dotnet.testCancelled'};
+
 class _DotnetTestPageState extends State<DotnetTestPage> {
   final _base = TextEditingController();
   OperationCancellation? _cancellation;
@@ -94,8 +99,8 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
   }
 
   /// The run's status [line]: a failure's (any status but the run's
-  /// progress and its two successes, each a failure's message key) in a
-  /// [FailureLine], the others as they are.
+  /// progress, its two successes and a cancel, each a failure's message key)
+  /// in a [FailureLine], the others as they are.
   Widget _statusLine(Widget line, {required bool failed}) =>
       failed ? FailureLine(child: line) : line;
 
@@ -154,6 +159,7 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
                 'dotnet.testing',
                 'dotnet.noTests',
                 'dotnet.testSucceeded',
+                ..._cancelKeys,
               }.contains(status),
             ),
           ],

@@ -30,6 +30,11 @@ class DotnetBuildPage extends StatefulWidget {
   State<DotnetBuildPage> createState() => _DotnetBuildPageState();
 }
 
+/// The message keys of a build the user cancelled. The service reports a
+/// cancel as a failure, but the user asked for it: its status stays a plain
+/// line, not a failure's (ruling C39).
+const _cancelKeys = {'error.dotnet.cancelled'};
+
 class _DotnetBuildPageState extends State<DotnetBuildPage> {
   final _source = TextEditingController(text: './src');
   final _solution = TextEditingController();
@@ -91,7 +96,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
   }
 
   /// The run's status [line]: a failure's (any status but the run's
-  /// progress and its success, each a failure's message key) in a
+  /// progress, its success and a cancel, each a failure's message key) in a
   /// [FailureLine], the others as they are.
   Widget _statusLine(Widget line, {required bool failed}) =>
       failed ? FailureLine(child: line) : line;
@@ -189,8 +194,11 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
                 liveRegion: true,
                 child: Text(text(status), key: const Key('dotnet-status')),
               ),
-              failed:
-                  status != 'dotnet.running' && status != 'dotnet.succeeded',
+              failed: !const {
+                'dotnet.running',
+                'dotnet.succeeded',
+                ..._cancelKeys,
+              }.contains(status),
             ),
           ],
           // The run's console output: in a panel once there is some, and
