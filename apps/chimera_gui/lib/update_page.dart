@@ -191,6 +191,9 @@ final class _UpdatePageState extends State<UpdatePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Whether the follow-up (install) shows (ruling C35).
+    final installable = _availableRelease != null && widget.applier != null;
+
     return ToolPage(
       title: widget.catalog.lookup(widget.localeTag, 'update.pageTitle'),
       autofocus: true,
@@ -211,16 +214,14 @@ final class _UpdatePageState extends State<UpdatePage> {
             key: const Key('update-check-action'),
             // One primary per view (ruling C35): the primary while it is
             // the only action, the theme's tonal one once install shows.
-            style: _availableRelease != null && widget.applier != null
-                ? null
-                : primaryActionStyle(context),
+            style: installable ? null : primaryActionStyle(context),
             onPressed: _checking || _applying || _updatePending ? null : _check,
             icon: const Icon(Icons.system_update_alt),
             label: Text(
               widget.catalog.lookup(widget.localeTag, 'update.checkAction'),
             ),
           ),
-          if (_availableRelease != null && widget.applier != null) ...<Widget>[
+          if (installable) ...<Widget>[
             const SizedBox(height: BifrostSpace.s12),
             FilledButton.icon(
               key: const Key('update-apply-action'),
