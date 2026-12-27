@@ -58,7 +58,7 @@ void main() {
   }
 
   testWidgets(
-    'GivenAResult_WhenItIsShown_ThenItSitsInAResultPanelWithTheExpressionAndOccurrencesInTheMono',
+    'GivenAResult_WhenItIsShown_ThenItSitsInAResultPanelUnderItsHeadingWithTheOccurrencesInTheMono',
     (tester) async {
       await pumpPage(tester);
       await showResult(tester);
@@ -79,11 +79,28 @@ void main() {
         findsOneWidget,
         reason: 'the panel is inside the result region, not around it',
       );
-      expectMonoValue(
-        tester,
-        find.text('Cron schedule: 0 9 * * 1-5'),
-        '0 9 * * 1-5',
+      // The schedule line is the result's heading: one voice, the
+      // expression included, in the heading's face, size and weight.
+      final heading = find.text('Cron schedule: 0 9 * * 1-5');
+      final headingStyle = Theme.of(tester.element(heading))
+          .textTheme
+          .titleMedium!;
+      final drawn = tester.widget<RichText>(
+        find.descendant(of: heading, matching: find.byType(RichText)),
       );
+      final runs = <TextStyle>[];
+      drawn.text.visitChildren((span) {
+        if (span is TextSpan && (span.text ?? '').isNotEmpty) {
+          runs.add(drawn.text.style!.merge(span.style));
+        }
+        return true;
+      });
+      expect(runs, isNotEmpty);
+      for (final run in runs) {
+        expect(run.fontFamily, headingStyle.fontFamily);
+        expect(run.fontSize, headingStyle.fontSize);
+        expect(run.fontWeight, headingStyle.fontWeight);
+      }
       expectMonoValue(
         tester,
         find.text('Previous: 2026-01-05T09:00:00.000+00:00'),

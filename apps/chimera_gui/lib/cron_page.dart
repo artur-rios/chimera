@@ -237,18 +237,13 @@ final class _CronResultView extends StatelessWidget {
 
   String _message(String key) => catalog.lookup(localeTag, key);
 
-  Widget _labelled(
-    BuildContext context,
-    String label,
-    String value, {
-    TextStyle? style,
-  }) => Text.rich(
-    TextSpan(
-      text: '$label: ',
-      children: <InlineSpan>[TextSpan(text: value, style: monoOf(context))],
-    ),
-    style: style,
-  );
+  Widget _labelled(BuildContext context, String label, String value) =>
+      Text.rich(
+        TextSpan(
+          text: '$label: ',
+          children: <InlineSpan>[TextSpan(text: value, style: monoOf(context))],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -266,13 +261,9 @@ final class _CronResultView extends StatelessWidget {
       key: const Key('cron-result'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // The expression and the occurrences are data (a user copies them
-        // into a crontab or a log): their values are in the mono, their
-        // labels in the line's own face.
-        _labelled(
-          context,
-          _message('cron.scheduleLabel'),
-          evaluation.normalizedExpression,
+        // The schedule line is the result's heading, in one voice.
+        Text(
+          '${_message('cron.scheduleLabel')}: ${evaluation.normalizedExpression}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: BifrostSpace.s8),
@@ -280,6 +271,9 @@ final class _CronResultView extends StatelessWidget {
         const SizedBox(height: BifrostSpace.s8),
         Text('${_message('cron.explanationLabel')}: $fieldDescription'),
         const SizedBox(height: BifrostSpace.s12),
+        // The occurrences are data (a user copies them into a log or a
+        // ticket): their values are in the mono, their labels in the text
+        // face.
         for (final occurrence in evaluation.previous)
           _labelled(
             context,
