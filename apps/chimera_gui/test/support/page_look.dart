@@ -202,19 +202,49 @@ void expectWholeInView(WidgetTester tester, Map<String, Finder> targets) {
 }
 
 /// [line] is a `Text.rich` that reads a label and then [value]: the value
-/// (data a user copies) is set in the mono, the label in the line's own
-/// face (the cron and date pages' "label: value" lines).
+/// (data a user copies) is drawn in the mono, the label in the text face
+/// (the cron and date pages' "label: value" lines).
+///
+/// Both are read as drawn: each span's style merged onto the styles above
+/// it in the `RichText` the `Text` builds, whose root is the
+/// `DefaultTextStyle` in effect merged with the `Text`'s own style.
 void expectMonoValue(WidgetTester tester, Finder line, String value) {
-  final span = tester.widget<Text>(line).textSpan! as TextSpan;
+  final drawn = tester
+      .widget<RichText>(
+        find.descendant(of: line, matching: find.byType(RichText)),
+      )
+      .text;
+  final runs = <(String, TextStyle)>[];
+  void visit(InlineSpan span, TextStyle above) {
+    final style = above.merge(span.style);
+    if (span is TextSpan) {
+      if (span.text case final text? when text.isNotEmpty) {
+        runs.add((text, style));
+      }
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        visit(child, style);
+      }
+    }
+  }
+
+  visit(drawn, const TextStyle());
   final values = [
-    for (final child in span.children ?? const <InlineSpan>[])
-      if (child is TextSpan && child.text == value) child,
+    for (final (text, style) in runs)
+      if (text == value) style,
+  ];
+  final labels = [
+    for (final (text, style) in runs)
+      if (text != value) style,
   ];
   expect(values, hasLength(1), reason: 'the value is one span of its own');
-  expect(values.single.style?.fontFamily, BifrostTextStyles.mono.fontFamily);
-  expect(
-    span.style?.fontFamily ?? tester.widget<Text>(line).style?.fontFamily,
-    isNot(BifrostTextStyles.mono.fontFamily),
-    reason: 'the label is in the text face',
-  );
+  expect(values.single.fontFamily, BifrostTextStyles.mono.fontFamily);
+  expect(labels, isNotEmpty, reason: 'the line has a label');
+  for (final label in labels) {
+    expect(label.fontFamily, isNotNull, reason: 'the label is drawn in a face');
+    expect(
+      label.fontFamily,
+      isNot(BifrostTextStyles.mono.fontFamily),
+      reason: 'the label is in the text face',
+    );
+  }
 }
