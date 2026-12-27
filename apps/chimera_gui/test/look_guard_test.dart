@@ -19,14 +19,6 @@ void main() {
   /// that clears them; the list shrinks as the pages are restyled, to the
   /// one file whose exceptions are named and bounded.
   const allowed = <String, ({String reason, Map<String, int?> may})>{
-    'lib/alphabet_decode_page.dart': (
-      reason: 'Task 6: five buttons sized by hand with styleFrom',
-      may: {'a button styled by hand': null},
-    ),
-    'lib/alphabet_encode_page.dart': (
-      reason: 'Task 6: five buttons sized by hand with styleFrom',
-      may: {'a button styled by hand': null},
-    ),
     'lib/cipher_decode_page.dart': (
       reason: 'Task 6: four buttons sized by hand with styleFrom',
       may: {'a button styled by hand': null},

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef AlphabetDecodeOperationService =
     OperationService<AlphabetDecodeOperationRequest, AlphabetDecodeOutput>;
@@ -311,225 +315,184 @@ final class _AlphabetDecodePageState extends State<AlphabetDecodePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    KeyedSubtree(
-                      key: ValueKey(_editorGeneration),
-                      child: TextField(
-                        key: const Key('alphabet-decode-input'),
-                        controller: _inputController,
-                        focusNode: _inputFocus,
-                        autofocus: _editorGeneration == 0,
-                        enabled: !_busy,
-                        minLines: 3,
-                        maxLines: 8,
-                        onChanged: (_) => _textChanged(),
-                        decoration: InputDecoration(
-                          labelText: _label('inputLabel'),
-                          border: const OutlineInputBorder(),
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _ordered(
-                        2,
-                        OutlinedButton.icon(
-                          key: const Key('alphabet-decode-file'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          onPressed: _busy ? null : _loadFile,
-                          icon: const Icon(Icons.file_open),
-                          label: Text(_label('fileAction')),
-                        ),
-                      ),
-                      _ordered(
-                        3,
-                        OutlinedButton.icon(
-                          key: const Key('alphabet-decode-paste'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          onPressed: _busy ? null : _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(_label('pasteAction')),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _ordered(
-                    4,
-                    DropdownButtonFormField<String>(
-                      key: const Key('alphabet-decode-alphabet'),
-                      initialValue: _alphabet,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: _label('alphabetLabel'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final value in const ['morse', 'nato', 'braille'])
-                          DropdownMenuItem(
-                            value: value,
-                            child: Text(_label('alphabet.$value')),
-                          ),
-                      ],
-                      onChanged: _busy ? null : _alphabetChanged,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    5,
-                    ElevatedButton(
-                      key: const Key('alphabet-decode-submit'),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: _busy ? null : _decode,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('alphabet-decode-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice,
-                        key: const Key('alphabet-decode-notice'),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _ordered(
-                      6,
-                      Focus(
-                        focusNode: _resultFocus,
-                        child: Semantics(
-                          key: const Key('alphabet-decode-result'),
-                          container: true,
-                          focusable: true,
-                          liveRegion: true,
-                          explicitChildNodes: true,
-                          role: SemanticsRole.region,
-                          label: _label('outputLabel'),
-                          value: '${_label('resultSuccess')} ${output.decoded}',
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: SelectableText(
-                              output.decoded,
-                              key: const Key('alphabet-decode-output'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Semantics(
-                      key: const Key('alphabet-decode-mapping'),
-                      container: true,
-                      explicitChildNodes: true,
-                      role: SemanticsRole.region,
-                      label: _label('mappingLabel'),
-                      value: _mappingSemanticsValue(output),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _label('mappingLabel'),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(_label('mappingIdLabel')),
-                              SelectableText(output.mapping.id),
-                              Text(_label('mappingEditionLabel')),
-                              SelectableText(output.mapping.edition),
-                              Text(_label('mappingSourcesLabel')),
-                              for (final source in output.mapping.sources)
-                                SelectableText(source),
-                              Text(_label('mappingSymbolsLabel')),
-                              SelectableText(_symbolReference(output)),
-                              Text(_label('mappingRulesLabel')),
-                              for (final rule in output.mapping.rules)
-                                Text(' $rule'),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      7,
-                      OutlinedButton.icon(
-                        key: const Key('alphabet-decode-copy'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: _busy ? null : _copy,
-                        icon: const Icon(Icons.copy),
-                        label: Text(_label('copyAction')),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      8,
-                      OutlinedButton.icon(
-                        key: const Key('alphabet-decode-save'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: _busy ? null : _save,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(_label('saveAction')),
-                      ),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            KeyedSubtree(
+              key: ValueKey(_editorGeneration),
+              child: TextField(
+                key: const Key('alphabet-decode-input'),
+                controller: _inputController,
+                focusNode: _inputFocus,
+                autofocus: _editorGeneration == 0,
+                enabled: !_busy,
+                minLines: 3,
+                maxLines: 8,
+                onChanged: (_) => _textChanged(),
+                decoration: InputDecoration(
+                  labelText: _label('inputLabel'),
+                  alignLabelWithHint: true,
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: [
+              _ordered(
+                2,
+                OutlinedButton.icon(
+                  key: const Key('alphabet-decode-file'),
+                  onPressed: _busy ? null : _loadFile,
+                  icon: const Icon(Icons.file_open),
+                  label: Text(_label('fileAction')),
+                ),
+              ),
+              _ordered(
+                3,
+                OutlinedButton.icon(
+                  key: const Key('alphabet-decode-paste'),
+                  onPressed: _busy ? null : _paste,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(_label('pasteAction')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          _ordered(
+            4,
+            DropdownButtonFormField<String>(
+              key: const Key('alphabet-decode-alphabet'),
+              initialValue: _alphabet,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: _label('alphabetLabel')),
+              items: [
+                for (final value in const ['morse', 'nato', 'braille'])
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(_label('alphabet.$value')),
+                  ),
+              ],
+              onChanged: _busy ? null : _alphabetChanged,
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            5,
+            ElevatedButton(
+              key: const Key('alphabet-decode-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _decode,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('alphabet-decode-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('alphabet-decode-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _ordered(
+              6,
+              Focus(
+                focusNode: _resultFocus,
+                child: Semantics(
+                  key: const Key('alphabet-decode-result'),
+                  container: true,
+                  focusable: true,
+                  liveRegion: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.region,
+                  label: _label('outputLabel'),
+                  value: '${_label('resultSuccess')} ${output.decoded}',
+                  child: ResultPanel(
+                    child: SelectableText(
+                      output.decoded,
+                      key: const Key('alphabet-decode-output'),
+                      style: monoOf(context),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(
+              key: const Key('alphabet-decode-mapping'),
+              container: true,
+              explicitChildNodes: true,
+              role: SemanticsRole.region,
+              label: _label('mappingLabel'),
+              value: _mappingSemanticsValue(output),
+              child: ResultPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _label('mappingLabel'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: BifrostSpace.s8),
+                    Text(_label('mappingIdLabel')),
+                    SelectableText(output.mapping.id),
+                    Text(_label('mappingEditionLabel')),
+                    SelectableText(output.mapping.edition),
+                    Text(_label('mappingSourcesLabel')),
+                    for (final source in output.mapping.sources)
+                      SelectableText(source),
+                    Text(_label('mappingSymbolsLabel')),
+                    SelectableText(
+                      _symbolReference(output),
+                      style: monoOf(context),
+                    ),
+                    Text(_label('mappingRulesLabel')),
+                    for (final rule in output.mapping.rules) Text(' $rule'),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              7,
+              OutlinedButton.icon(
+                key: const Key('alphabet-decode-copy'),
+                onPressed: _busy ? null : _copy,
+                icon: const Icon(Icons.copy),
+                label: Text(_label('copyAction')),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              8,
+              OutlinedButton.icon(
+                key: const Key('alphabet-decode-save'),
+                onPressed: _busy ? null : _save,
+                icon: const Icon(Icons.save_alt),
+                label: Text(_label('saveAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );
