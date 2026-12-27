@@ -226,18 +226,29 @@ TextStyle monoOf(BuildContext context) => BifrostTextStyles.mono.copyWith(
 /// Bifrost's theme sizes and outlines the field and leaves the value's
 /// lines to the item, and a dropdown draws its value in a box one line
 /// high: a value that wraps is cut there.
+///
+/// Each value is what a [DropdownMenuItem] builds around its child (a box
+/// at least [kMinInteractiveDimension] high aligning it as the item does)
+/// without the item's `Semantics(button: true)`: a dropdown given a
+/// `selectedItemBuilder` marks its own node a button, so a value that was
+/// a button too split the field into two buttons, the inner one carrying
+/// the name. Built this way the field reads exactly as it does with no
+/// builder: one button named by its label and its value.
 DropdownButtonBuilder oneLineSelection<T>(List<DropdownMenuItem<T>> items) =>
     (context) => [
       for (final item in items)
-        DropdownMenuItem<T>(
-          value: item.value,
-          enabled: item.enabled,
-          alignment: item.alignment,
-          child: DefaultTextStyle.merge(
-            softWrap: false,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            child: item.child,
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Align(
+            alignment: item.alignment,
+            child: DefaultTextStyle.merge(
+              softWrap: false,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: item.child,
+            ),
           ),
         ),
     ];

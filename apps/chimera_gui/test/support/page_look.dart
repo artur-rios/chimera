@@ -2,6 +2,7 @@ import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_gui/look.dart';
 import 'package:chimera_gui/result_panel.dart';
 import 'package:chimera_gui/tool_page.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -253,4 +254,53 @@ void expectMonoValue(WidgetTester tester, Finder line, String value) {
       reason: 'the label is in the text face',
     );
   }
+}
+
+/// A description of the semantics under [node] that two trees can be
+/// compared by: one line per node, indented by its depth, with its flags,
+/// actions, label, value, hint, tooltip, role and size. Ids, positions
+/// and transforms are left out, so the same widgets drawn elsewhere in a
+/// window of the same size read the same.
+String describeSemantics(SemanticsNode node) {
+  final lines = <String>[];
+  void visit(SemanticsNode node, int depth) {
+    final data = node.getSemanticsData();
+    final described = data
+        .toString()
+        .replaceFirst(RegExp(r'Rect\.fromLTRB\([^)]*\)(, )?'), '')
+        .replaceFirst(RegExp(r'\[[^\]]*;[^\]]*\](, )?'), '');
+    final size = node.rect.size;
+    lines.add(
+      '${'  ' * depth}$described '
+      'size: ${size.width.toStringAsFixed(1)} x '
+      '${size.height.toStringAsFixed(1)}',
+    );
+    node.visitChildren((child) {
+      visit(child, depth + 1);
+      return true;
+    });
+  }
+
+  visit(node, 0);
+  return lines.join('\n');
+}
+
+/// The first node under the window's root whose role is [role] (the
+/// open menu of a dropdown is [SemanticsRole.menu]), or null.
+SemanticsNode? findSemanticsByRole(WidgetTester tester, SemanticsRole role) {
+  SemanticsNode? found;
+  bool visit(SemanticsNode node) {
+    if (node.getSemanticsData().role == role) {
+      found = node;
+      return false;
+    }
+    node.visitChildren(visit);
+    return found == null;
+  }
+
+  for (final view in tester.binding.renderViews) {
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (found == null && root != null) visit(root);
+  }
+  return found;
 }

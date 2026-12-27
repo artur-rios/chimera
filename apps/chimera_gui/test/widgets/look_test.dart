@@ -682,7 +682,7 @@ void main() {
     );
 
     testWidgets(
-      'GivenItems_WhenTheirValuesAreBuilt_ThenThereIsOnePerItemWithItsValueAndAlignment',
+      'GivenItems_WhenTheirValuesAreBuilt_ThenThereIsOnePerItemAlignedAsItIsAndNoneIsAButton',
       (tester) async {
         final items = [
           const DropdownMenuItem(
@@ -694,20 +694,37 @@ void main() {
         ];
         late List<Widget> values;
         await tester.pumpWidget(
-          Builder(
-            builder: (context) {
-              values = oneLineSelection(items)(context);
-              return const SizedBox();
-            },
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (context) {
+                values = oneLineSelection(items)(context);
+                return Column(children: values);
+              },
+            ),
           ),
         );
 
         expect(values, hasLength(2));
         for (final (index, value) in values.indexed) {
-          final item = value as DropdownMenuItem<int>;
-          expect(item.value, items[index].value);
-          expect(item.alignment, items[index].alignment);
-          expect(item.enabled, items[index].enabled);
+          final drawn = find.byWidget(value);
+          final align = tester.widget<Align>(
+            find.descendant(of: drawn, matching: find.byType(Align)).first,
+          );
+          expect(align.alignment, items[index].alignment);
+          expect(tester.getSize(drawn).height, kMinInteractiveDimension);
+          expect(
+            find.descendant(
+              of: drawn,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is DropdownMenuItem ||
+                    (widget is Semantics && widget.properties.button != null),
+              ),
+            ),
+            findsNothing,
+            reason: 'the dropdown itself is the button',
+          );
         }
       },
     );
