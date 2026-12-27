@@ -1,8 +1,12 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_runtime.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef DotnetTester = Future<ChimeraResult<DotnetTestOutput>> Function(
   DotnetTestRequest request, {
@@ -93,52 +97,80 @@ class _DotnetTestPageState extends State<DotnetTestPage> {
   Widget build(BuildContext context) {
     final supported = widget.supported ?? dotnetBuildSupported;
     final running = _cancellation != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(text('dotnet.testTitle'))),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(text('dotnet.testDescription')),
-            if (!supported) Text(text('error.dotnet.testUnsupported')),
-            TextField(
-              key: const Key('dotnet-test-base'),
-              controller: _base,
-              enabled: supported && !running,
-              decoration: InputDecoration(labelText: text('dotnet.testBase')),
+    final diagnostics = SelectionArea(
+      child: Text(
+        _diagnostics,
+        key: const Key('dotnet-test-diagnostics'),
+        style: monoOf(context),
+      ),
+    );
+    return ToolPage(
+      title: text('dotnet.testTitle'),
+      maxWidth: BifrostSizes.readingMax,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(text('dotnet.testDescription')),
+          const SizedBox(height: BifrostSpace.s16),
+          if (!supported) ...[
+            MutedLine(child: Text(text('error.dotnet.testUnsupported'))),
+            const SizedBox(height: BifrostSpace.s16),
+          ],
+          TextField(
+            key: const Key('dotnet-test-base'),
+            controller: _base,
+            enabled: supported && !running,
+            decoration: InputDecoration(labelText: text('dotnet.testBase')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('dotnet-test'),
+            style: primaryActionStyle(context),
+            onPressed: !supported || running ? null : _test,
+            child: Text(text('dotnet.testAction')),
+          ),
+          if (running) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton(
+              key: const Key('dotnet-test-cancel'),
+              onPressed: _cancellation!.cancel,
+              child: Text(text('dotnet.cancel')),
             ),
-            ElevatedButton(
-              key: const Key('dotnet-test'),
-              onPressed: !supported || running ? null : _test,
-              child: Text(text('dotnet.testAction')),
+          ],
+          if (_status != null) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(text(_status!), key: const Key('dotnet-test-status')),
             ),
-            if (running)
-              OutlinedButton(
-                key: const Key('dotnet-test-cancel'),
-                onPressed: _cancellation!.cancel,
-                child: Text(text('dotnet.cancel')),
-              ),
-            if (_status != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  text(_status!),
-                  key: const Key('dotnet-test-status'),
-                ),
-              ),
-            if (_paths != null)
-              SelectionArea(
-                child: Text(_paths!, key: const Key('dotnet-test-paths')),
-              ),
-            SelectionArea(
-              child: Text(
-                _diagnostics,
-                key: const Key('dotnet-test-diagnostics'),
+          ],
+          // The report's paths and the run's console output: in one panel
+          // once there is either, each in the same selection area as before.
+          if (_paths == null && _diagnostics.isEmpty)
+            diagnostics
+          else ...[
+            const SizedBox(height: BifrostSpace.s16),
+            ResultPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_paths case final paths?) ...[
+                    SelectionArea(
+                      child: Text(
+                        paths,
+                        key: const Key('dotnet-test-paths'),
+                        style: monoOf(context),
+                      ),
+                    ),
+                    if (_diagnostics.isNotEmpty)
+                      const SizedBox(height: BifrostSpace.s8),
+                  ],
+                  diagnostics,
+                ],
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
