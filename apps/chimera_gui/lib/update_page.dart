@@ -86,11 +86,13 @@ final class _UpdatePageState extends State<UpdatePage> {
       title: widget.catalog
           .lookup(widget.localeTag, 'update.applyConfirmTitle')
           .replaceAll('{version}', release.releaseVersion.toString()),
-      content: (context) => Text(
+      content: (context) => _withChecksum(
+        context,
         widget.catalog
             .lookup(widget.localeTag, 'update.applyConfirmMessage')
             .replaceAll('{package}', release.packageType.name)
             .replaceAll('{checksum}', release.checksum),
+        release.checksum,
       ),
       actions: (context) => <Widget>[
         TextButton(
@@ -168,6 +170,25 @@ final class _UpdatePageState extends State<UpdatePage> {
         .replaceAll('{checksum}', release.checksum);
   }
 
+  /// [sentence] as one text, the release's SHA-256 [checksum] in it set in
+  /// the mono (ruling C29: data on a body line), the rest in the text face:
+  /// one semantics label and one string for `find.text`, as before. A
+  /// sentence without the checksum is a plain text.
+  Widget _withChecksum(BuildContext context, String sentence, String checksum) {
+    final at = sentence.indexOf(checksum);
+    if (at < 0) return Text(sentence);
+
+    return Text.rich(
+      TextSpan(
+        text: sentence.substring(0, at),
+        children: <InlineSpan>[
+          TextSpan(text: checksum, style: monoOf(context)),
+          TextSpan(text: sentence.substring(at + checksum.length)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ToolPage(
@@ -233,7 +254,14 @@ final class _UpdatePageState extends State<UpdatePage> {
             Semantics(
               key: const Key('update-check-status'),
               liveRegion: true,
-              child: Text(_status!),
+              child: switch (_availableRelease) {
+                final release? => _withChecksum(
+                  context,
+                  _status!,
+                  release.checksum,
+                ),
+                null => Text(_status!),
+              },
             ),
           ],
         ],

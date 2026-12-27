@@ -79,8 +79,10 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
       context: context,
       size: BifrostDialogSize.confirmation,
       title: _message('confirm'),
+      // The paths in the mono, as the preview panel shows them.
       content: (context) => SelectableText(
         '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
+        style: monoOf(context),
       ),
       actions: (context) => [
         TextButton(
