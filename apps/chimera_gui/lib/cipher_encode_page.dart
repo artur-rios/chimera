@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef CipherEncodeOperationService =
     OperationService<CipherEncodeOperationRequest, CipherEncodeOutput>;
@@ -364,10 +368,7 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
     enableSuggestions: controller != _keyController,
     autocorrect: false,
     onChanged: (_) => _configurationChanged(),
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-    ),
+    decoration: InputDecoration(labelText: label),
   );
 
   Widget _parameterControls() => KeyedSubtree(
@@ -391,8 +392,8 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
         ),
       ),
       'affine' => Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: BifrostSpace.s8,
+        runSpacing: BifrostSpace.s8,
         children: [
           SizedBox(
             width: 300,
@@ -450,218 +451,177 @@ final class _CipherEncodePageState extends State<CipherEncodePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ordered(
-                    1,
-                    KeyedSubtree(
-                      key: ValueKey(_editorGeneration),
-                      child: TextField(
-                        key: const Key('cipher-encode-input'),
-                        controller: _inputController,
-                        focusNode: _inputFocus,
-                        autofocus: _editorGeneration == 0,
-                        enabled: !_busy,
-                        minLines: 3,
-                        maxLines: 8,
-                        onChanged: (_) => _textChanged(),
-                        decoration: InputDecoration(
-                          labelText: _label('inputLabel'),
-                          border: const OutlineInputBorder(),
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _ordered(
-                        2,
-                        OutlinedButton.icon(
-                          key: const Key('cipher-encode-file'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          onPressed: _busy ? null : _loadFile,
-                          icon: const Icon(Icons.file_open),
-                          label: Text(_label('fileAction')),
-                        ),
-                      ),
-                      _ordered(
-                        3,
-                        OutlinedButton.icon(
-                          key: const Key('cipher-encode-paste'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          onPressed: _busy ? null : _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(_label('pasteAction')),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _ordered(
-                    4,
-                    DropdownButtonFormField<String>(
-                      key: const Key('cipher-encode-cipher'),
-                      initialValue: _cipher,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: _label('cipherLabel'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final value in const [
-                          'caesar',
-                          'rot13',
-                          'vigenere',
-                          'atbash',
-                          'affine',
-                          'bacon',
-                          'rail-fence',
-                        ])
-                          DropdownMenuItem(
-                            value: value,
-                            child: Text(_label('cipher.$value')),
-                          ),
-                      ],
-                      onChanged: _busy ? null : _cipherChanged,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    5,
-                    DropdownButtonFormField<String>(
-                      key: const Key('cipher-encode-policy'),
-                      initialValue: _policy,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: _label('policyLabel'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final value in const ['preserve', 'reject'])
-                          DropdownMenuItem(
-                            value: value,
-                            child: Text(_label('policy.$value')),
-                          ),
-                      ],
-                      onChanged: _busy ? null : _policyChanged,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _parameterControls(),
-                  const SizedBox(height: 8),
-                  _ordered(
-                    8,
-                    ElevatedButton(
-                      key: const Key('cipher-encode-submit'),
-                      onPressed: _busy ? null : _encode,
-                      child: Text(_label('submitAction')),
-                    ),
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('cipher-encode-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice,
-                        key: const Key('cipher-encode-notice'),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    _ordered(
-                      9,
-                      Focus(
-                        focusNode: _resultFocus,
-                        child: Semantics(
-                          key: const Key('cipher-encode-result'),
-                          container: true,
-                          focusable: true,
-                          liveRegion: true,
-                          explicitChildNodes: true,
-                          role: SemanticsRole.region,
-                          label: _label('outputLabel'),
-                          value: _label('resultSuccess'),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: SelectableText(
-                              output.encoded,
-                              key: const Key('cipher-encode-output'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      10,
-                      OutlinedButton.icon(
-                        key: const Key('cipher-encode-copy'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: _busy ? null : _copy,
-                        icon: const Icon(Icons.copy),
-                        label: Text(_label('copyAction')),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _ordered(
-                      11,
-                      OutlinedButton.icon(
-                        key: const Key('cipher-encode-save'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: _busy ? null : _save,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(_label('saveAction')),
-                      ),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered(
+            1,
+            KeyedSubtree(
+              key: ValueKey(_editorGeneration),
+              child: TextField(
+                key: const Key('cipher-encode-input'),
+                controller: _inputController,
+                focusNode: _inputFocus,
+                autofocus: _editorGeneration == 0,
+                enabled: !_busy,
+                minLines: 3,
+                maxLines: 8,
+                onChanged: (_) => _textChanged(),
+                decoration: InputDecoration(
+                  labelText: _label('inputLabel'),
+                  alignLabelWithHint: true,
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          Wrap(
+            spacing: BifrostSpace.s8,
+            runSpacing: BifrostSpace.s8,
+            children: [
+              _ordered(
+                2,
+                OutlinedButton.icon(
+                  key: const Key('cipher-encode-file'),
+                  onPressed: _busy ? null : _loadFile,
+                  icon: const Icon(Icons.file_open),
+                  label: Text(_label('fileAction')),
+                ),
+              ),
+              _ordered(
+                3,
+                OutlinedButton.icon(
+                  key: const Key('cipher-encode-paste'),
+                  onPressed: _busy ? null : _paste,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(_label('pasteAction')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          _ordered(
+            4,
+            DropdownButtonFormField<String>(
+              key: const Key('cipher-encode-cipher'),
+              initialValue: _cipher,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: _label('cipherLabel')),
+              items: [
+                for (final value in const [
+                  'caesar',
+                  'rot13',
+                  'vigenere',
+                  'atbash',
+                  'affine',
+                  'bacon',
+                  'rail-fence',
+                ])
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(_label('cipher.$value')),
+                  ),
+              ],
+              onChanged: _busy ? null : _cipherChanged,
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            5,
+            DropdownButtonFormField<String>(
+              key: const Key('cipher-encode-policy'),
+              initialValue: _policy,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: _label('policyLabel')),
+              items: [
+                for (final value in const ['preserve', 'reject'])
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(_label('policy.$value')),
+                  ),
+              ],
+              onChanged: _busy ? null : _policyChanged,
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _parameterControls(),
+          const SizedBox(height: BifrostSpace.s8),
+          _ordered(
+            8,
+            ElevatedButton(
+              key: const Key('cipher-encode-submit'),
+              style: primaryActionStyle(context),
+              onPressed: _busy ? null : _encode,
+              child: Text(_label('submitAction')),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('cipher-encode-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('cipher-encode-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            _ordered(
+              9,
+              Focus(
+                focusNode: _resultFocus,
+                child: Semantics(
+                  key: const Key('cipher-encode-result'),
+                  container: true,
+                  focusable: true,
+                  liveRegion: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.region,
+                  label: _label('outputLabel'),
+                  value: _label('resultSuccess'),
+                  child: ResultPanel(
+                    child: SelectableText(
+                      output.encoded,
+                      key: const Key('cipher-encode-output'),
+                      style: monoOf(context),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              10,
+              OutlinedButton.icon(
+                key: const Key('cipher-encode-copy'),
+                onPressed: _busy ? null : _copy,
+                icon: const Icon(Icons.copy),
+                label: Text(_label('copyAction')),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            _ordered(
+              11,
+              OutlinedButton.icon(
+                key: const Key('cipher-encode-save'),
+                onPressed: _busy ? null : _save,
+                icon: const Icon(Icons.save_alt),
+                label: Text(_label('saveAction')),
+              ),
+            ),
+          ],
+        ],
       ),
     ),
   );

@@ -19,14 +19,6 @@ void main() {
   /// that clears them; the list shrinks as the pages are restyled, to the
   /// one file whose exceptions are named and bounded.
   const allowed = <String, ({String reason, Map<String, int?> may})>{
-    'lib/cipher_decode_page.dart': (
-      reason: 'Task 6: four buttons sized by hand with styleFrom',
-      may: {'a button styled by hand': null},
-    ),
-    'lib/cipher_encode_page.dart': (
-      reason: 'Task 6: four buttons sized by hand with styleFrom',
-      may: {'a button styled by hand': null},
-    ),
     // Bounded to primaryActionStyle's one ButtonStyle: a second one, or any
     // other way of restyling by hand, in the file every page draws from is
     // caught as anywhere else.
