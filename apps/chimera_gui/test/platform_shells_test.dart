@@ -239,6 +239,24 @@ void main() {
       );
     });
 
+    test('Given the Linux runner '
+        'When it is read '
+        'Then the window is named Chimera, the Wayland workaround and the '
+        'identity stay', () {
+      final cmake = File('linux/CMakeLists.txt').readAsStringSync();
+      final runner = File('linux/runner/my_application.cc').readAsStringSync();
+
+      expect(
+        runner,
+        contains('gtk_header_bar_set_title(header_bar, "Chimera")'),
+      );
+      expect(runner, contains('gtk_window_set_title(window, "Chimera")'));
+      expect(runner, isNot(contains('"chimera_gui")')));
+      expect(runner, contains('rebuild_subsurface_cb'));
+      expect(runner, contains('scale_factor_changed_cb'));
+      expect(cmake, contains('set(BINARY_NAME "chimera_gui")'));
+    });
+
     test('Given the Windows runner '
         'When its resources are read '
         'Then the application icon is the file Bifrost rendered', () {
@@ -257,6 +275,29 @@ void main() {
         ),
         iconFingerprints['windows/runner/resources/app_icon.ico']!.fnv,
       );
+    });
+
+    test('Given the Windows runner '
+        'When it is read '
+        'Then the window and its visible strings say Chimera, and the '
+        "executable's names stay", () {
+      final main = File('windows/runner/main.cpp').readAsStringSync();
+      final resources = File('windows/runner/Runner.rc').readAsStringSync();
+      final cmake = File('windows/CMakeLists.txt').readAsStringSync();
+
+      expect(main, contains('window.Create(L"Chimera", origin, size)'));
+      expect(resources, contains('VALUE "FileDescription", "Chimera" "\\0"'));
+      expect(resources, contains('VALUE "ProductName", "Chimera" "\\0"'));
+      expect(
+        resources,
+        contains('VALUE "CompanyName", "tech.artur.rios" "\\0"'),
+      );
+      expect(resources, contains('VALUE "InternalName", "chimera_gui" "\\0"'));
+      expect(
+        resources,
+        contains('VALUE "OriginalFilename", "chimera_gui.exe" "\\0"'),
+      );
+      expect(cmake, contains('set(BINARY_NAME "chimera_gui")'));
     });
   });
 }
