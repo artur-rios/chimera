@@ -117,12 +117,11 @@ another page without scrolling to it, add that page to the table: one
 tapped).
 
 Bifrost is pinned in `apps/chimera_gui/pubspec.yaml` (`bifrost_ui`, a git
-dependency on its GitHub mirror). It is a commit of its 0.3.0 branch until
-that version is tagged; then pin the tag `0.3.0` in `ref`. To move the pin,
-change `ref`, run `flutter pub get` at the repository root (it rewrites
-`pubspec.lock`, which is committed), and run the checks above and the GUI
-tests: the contrast, tap-target and look tests catch what a new Bifrost
-changes.
+dependency on its GitHub mirror) by the tag of a release, `0.3.0`. To move
+the pin, change `ref`, run `flutter pub get` at the repository root (it
+rewrites `pubspec.lock`, which is committed), and run the checks above and
+the GUI tests: the contrast, tap-target and look tests catch what a new
+Bifrost changes.
 
 To see every state of the app, run the capture harness from
 `apps/chimera_gui`:
