@@ -296,6 +296,8 @@ DropdownButtonBuilder oneLineSelection<T>(List<DropdownMenuItem<T>> items) =>
 /// no semantics node and no focusable, keeps the same elements whichever
 /// way it lays them out, and puts [first] before [second] either way, as a
 /// column does.
+///
+/// Both fields must answer intrinsic-width queries: a `LayoutBuilder` does not.
 class FieldPair extends StatelessWidget {
   const FieldPair({required this.first, required this.second, super.key});
 

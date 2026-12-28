@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// The smallest window the native integration tests run in: the Windows
 /// runner's, 1028 x 681 logical pixels (the Linux runner's is 1280 x 720).
-/// Those tests tap without scrolling, so every control a test taps must be
-/// inside this window at the moment it is tapped. Once one was not: the
-/// redesign's taller page bar pushed the cipher pages' Save under the
-/// window's bottom edge, and only the Windows job, which stops at its first
-/// failing file, saw it.
+/// Some of their taps scroll to the control first (`ensureVisible`); the
+/// others tap where it is, so it must be inside this window at that moment.
+/// Once one was not: the redesign's taller page bar pushed the cipher
+/// pages' Save under the window's bottom edge, and only the Windows job,
+/// which stops at its first failing file, saw it.
 const Size _window = Size(1028, 681);
 
 /// The room a tapped control keeps above the window's bottom edge: more
@@ -86,10 +86,10 @@ Future<void> _copied(String value) async {}
 ChimeraApp _app(String locale, String route) =>
     ChimeraApp(localeTag: locale, initialLocation: route);
 
-/// The pages whose native integration tests tap a control in the lower part
-/// of the window without scrolling to it (every tap of those tests was
-/// measured at 1028 x 681; the others are scrolled to, or far above the
-/// edge): a new one is one entry.
+/// The pages where a native integration test taps a control low in the
+/// window without scrolling to it. Taps that scroll first (`ensureVisible`)
+/// and taps high on a page are not listed. Adding a page is one [_Flow]
+/// entry, with a function that reaches the tested state when none here does.
 final List<_Flow> _flows = [
   _Flow(
     'cipher-decode',

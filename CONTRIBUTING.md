@@ -104,14 +104,17 @@ trap: Flutter's tap-target guideline skips a control that the test window
 cuts at its edge, so a control pushed out of the 800 x 600 window passes
 without being measured. Run the guideline in a tall window (800 x 1200)
 and assert with `expectWholeInView` that every control is whole in it, as
-`test/widgets/generators_look_test.dart` does. Another: the native
-integration tests (`integration_test/`) tap without scrolling, and the
-Windows job runs them in a 1028 x 681 window (Linux's is 1280 x 720), so a
-page that grows can push a tapped control out of the window on Windows
-alone. `test/widgets/desktop_window_fit_test.dart` measures every control
-those tests tap low on a page, at that size, in both languages; when an
-integration test starts tapping a control low on a page without scrolling,
-add its page there (one line).
+`test/widgets/generators_look_test.dart` does. Another: some taps of the
+native integration tests (`integration_test/`) bring their control into view
+first (`ensureVisible`), and the others tap where it is. The Windows job runs
+them in a 1028 x 681 window (Linux's is 1280 x 720), so a page that grows can
+push a control tapped without scrolling out of the window on Windows alone.
+The table in `test/widgets/desktop_window_fit_test.dart` lists the pages
+where such a tap sits low, and the test measures those controls at that size
+in both languages. When an integration test starts tapping a control low on
+another page without scrolling to it, add that page to the table: one
+`_Flow` entry (how to open it, how to reach the tested state, what is
+tapped).
 
 Bifrost is pinned in `apps/chimera_gui/pubspec.yaml` (`bifrost_ui`, a git
 dependency on its GitHub mirror). It is a commit of its 0.3.0 branch until
