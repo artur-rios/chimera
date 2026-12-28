@@ -913,11 +913,14 @@ light as the default (UC-42), this entry supersedes it.
   follow-up action shows, so the tonal button reads close to a disabled one in
   the light theme.
 - In a window wide enough for both, the cipher pages put the cipher and
-  unsupported-symbol selectors side by side and their copy and save buttons
-  in one row, and Base64 decoding puts the output mode label beside its two
-  choices; in a phone-width window or at a larger text size they stack (the
-  copy and save buttons at their own width, as on the pages that already
-  had them in a row). The reading and focus order is the same either way.
+  unsupported-symbol selectors side by side, and their copy and save buttons
+  in one row. In a 360 px window both pairs stack (the copy and save buttons
+  at their own width, as on the pages that already had them in a row), and
+  larger text stacks a pair that no longer fits. Base64 decoding puts the
+  output mode label beside its two choices where it used to be above them,
+  in a 360 px window as in a wide one; at 320 px with text at twice its size
+  the label is still above them. The reading and focus order is the same
+  either way.
 - The open menu of a dropdown is Material's own, not Bifrost's, and a
   dropdown's chosen value ends in an ellipsis at 320 px with doubled text
   where it used to be clipped.
