@@ -778,6 +778,7 @@ void main() {
                     key: root,
                     container: true,
                     explicitChildNodes: true,
+                    textDirection: direction,
                     child: pair,
                   ),
                 ),
@@ -901,39 +902,146 @@ void main() {
       },
     );
 
+    /// The labels under [root] in the order assistive technology walks them,
+    /// which follows where the fields are drawn and the reading direction (the
+    /// order of the child list, which `semanticsSummary` shows, does not).
+    List<String> readingOrder(WidgetTester tester) => [
+      for (final node
+          in tester
+              .getSemantics(find.byKey(root))
+              .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder))
+        node.label,
+    ];
+
     for (final (layout, width) in [('row', 100.0), ('stack', 400.0)]) {
-      testWidgets(
-        'GivenThe${layout}Layout_WhenRead_ThenThePairAddsNoSemanticsNodeAndKeepsTheFieldsInTheirOrder',
-        (tester) async {
-          await pumpPair(
-            tester,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                field(first, 'Cipher', width),
-                const SizedBox(height: BifrostSpace.s8),
-                field(second, 'Policy', width),
-              ],
-            ),
-          );
-          final stacked = semanticsSummary(tester, find.byKey(root));
+      for (final direction in TextDirection.values) {
+        testWidgets(
+          'GivenThe${layout}LayoutIn${direction.name}_WhenRead_ThenThePairAddsNoSemanticsNodeAndKeepsTheFieldsInTheirOrder',
+          (tester) async {
+            await pumpPair(
+              tester,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  field(first, 'Cipher', width),
+                  const SizedBox(height: BifrostSpace.s8),
+                  field(second, 'Policy', width),
+                ],
+              ),
+              direction: direction,
+            );
+            final stacked = semanticsSummary(tester, find.byKey(root));
+            expect(readingOrder(tester), ['Cipher', 'Policy']);
 
-          await pumpPair(
-            tester,
-            FieldPair(
-              first: field(first, 'Cipher', width),
-              second: field(second, 'Policy', width),
-            ),
-          );
+            await pumpPair(
+              tester,
+              FieldPair(
+                first: field(first, 'Cipher', width),
+                second: field(second, 'Policy', width),
+              ),
+              direction: direction,
+            );
 
-          expect(semanticsSummary(tester, find.byKey(root)), stacked);
-          expect(stacked, contains('label="Cipher"'));
-          expect(
-            stacked.indexOf('label="Cipher"'),
-            lessThan(stacked.indexOf('label="Policy"')),
-          );
-        },
-      );
+            expect(
+              tester.getRect(find.byKey(second)).top ==
+                  tester.getRect(find.byKey(first)).top,
+              layout == 'row',
+              reason: 'the layout under test',
+            );
+            expect(semanticsSummary(tester, find.byKey(root)), stacked);
+            expect(stacked, contains('label="Cipher"'));
+            expect(
+              stacked.indexOf('label="Cipher"'),
+              lessThan(stacked.indexOf('label="Policy"')),
+            );
+            expect(readingOrder(tester), ['Cipher', 'Policy']);
+          },
+        );
+      }
     }
+
+    testWidgets(
+      'GivenAMountedPair_WhenTheWindowCrosses600PxAndBack_ThenTheFieldsShareARowAndStackAgain',
+      (tester) async {
+        // The column keeps its width, so only the window class can move them.
+        await pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 100),
+            second: field(second, 'Policy', 100),
+          ),
+          window: 599,
+          column: 328,
+        );
+        final mounted = tester.renderObject(find.byKey(first));
+
+        void expectStacked() {
+          expect(
+            tester.getRect(find.byKey(first)),
+            const Rect.fromLTWH(0, 0, 328, 48),
+          );
+          expect(
+            tester.getRect(find.byKey(second)),
+            const Rect.fromLTWH(0, 48 + BifrostSpace.s8, 328, 48),
+          );
+        }
+
+        expectStacked();
+
+        tester.view.physicalSize = const Size(600, 600);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byKey(first)),
+          const Rect.fromLTWH(0, 0, 160, 48),
+        );
+        expect(
+          tester.getRect(find.byKey(second)),
+          const Rect.fromLTWH(160 + BifrostSpace.s8, 0, 160, 48),
+        );
+
+        tester.view.physicalSize = const Size(599, 600);
+        await tester.pumpAndSettle();
+        expectStacked();
+        expect(tester.renderObject(find.byKey(first)), same(mounted));
+      },
+    );
+
+    testWidgets(
+      'GivenAMountedPairInARow_WhenTheTextDirectionFlips_ThenTheFieldsSwapSides',
+      (tester) async {
+        Future<void> pumpIn(TextDirection direction) => pumpPair(
+          tester,
+          FieldPair(
+            first: field(first, 'Cipher', 100),
+            second: field(second, 'Policy', 100),
+          ),
+          direction: direction,
+        );
+        const half = (720 - BifrostSpace.s8) / 2;
+
+        /// Where [key]'s field starts, from the pair's left edge.
+        double left(Key key) =>
+            tester.getRect(find.byKey(key)).left -
+            tester.getRect(find.byType(FieldPair)).left;
+
+        await pumpIn(TextDirection.ltr);
+        final mounted = tester.renderObject(find.byKey(first));
+        expect(left(first), 0);
+        expect(left(second), half + BifrostSpace.s8);
+
+        await pumpIn(TextDirection.rtl);
+        expect(left(first), half + BifrostSpace.s8);
+        expect(left(second), 0);
+        expect(
+          tester.getRect(find.byKey(second)).top,
+          tester.getRect(find.byKey(first)).top,
+        );
+
+        await pumpIn(TextDirection.ltr);
+        expect(left(first), 0);
+        expect(left(second), half + BifrostSpace.s8);
+        expect(tester.renderObject(find.byKey(first)), same(mounted));
+      },
+    );
   });
 }
