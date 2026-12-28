@@ -922,7 +922,10 @@ light as the default (UC-42), this entry supersedes it.
   the label is still above them. The reading and focus order is the same
   either way.
 - The open menu of a dropdown is Material's own, not Bifrost's, and a
-  dropdown's chosen value ends in an ellipsis at 320 px with doubled text
-  where it used to be clipped.
+  dropdown's chosen value that does not fit its field ends in an ellipsis
+  where it used to be clipped. That is not only at 320 px with doubled
+  text: on the cipher pages the default unsupported-symbol choice is cut at
+  normal text size at 320 px in both languages, and at 360 px in Portuguese
+  (by under 2 px).
 - Not reviewed here and left to the owner: the sentence under the theme
   control still says "light or dark".
