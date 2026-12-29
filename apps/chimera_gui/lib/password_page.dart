@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef PasswordOperationService =
     OperationService<PasswordOperationRequest, PasswordOutput>;
@@ -182,123 +186,117 @@ final class _PasswordPageState extends State<PasswordPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: ReadingOrderTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_label('semantics')),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('password-length'),
-                    controller: _length,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: _label('lengthLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                    onSubmitted: (_) => _generate(),
-                  ),
-                  const SizedBox(height: 8),
-                  _classSwitch(
-                    key: 'lowercase',
-                    value: _lowercase,
-                    onChanged: (value) => _setClass(() => _lowercase = value),
-                  ),
-                  _classSwitch(
-                    key: 'uppercase',
-                    value: _uppercase,
-                    onChanged: (value) => _setClass(() => _uppercase = value),
-                  ),
-                  _classSwitch(
-                    key: 'digits',
-                    value: _digits,
-                    onChanged: (value) => _setClass(() => _digits = value),
-                  ),
-                  _classSwitch(
-                    key: 'symbols',
-                    value: _symbols,
-                    onChanged: (value) => _setClass(() => _symbols = value),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    key: const Key('password-generate'),
-                    onPressed: _busy ? null : _generate,
-                    child: Text(_label('generate')),
-                  ),
-                  if (_error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('password-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  if (_notice case final notice?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(notice, key: const Key('password-notice')),
-                    ),
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    Focus(
-                      focusNode: _resultFocus,
-                      child: Semantics(
-                        key: const Key('password-result'),
-                        container: true,
-                        focusable: true,
-                        liveRegion: true,
-                        excludeSemantics: true,
-                        role: SemanticsRole.region,
-                        label: _label('resultLabel'),
-                        value: '${_label('success')} ${output.password}',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _label('resultLabel'),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            SelectableText(
-                              output.password,
-                              key: const Key('password-output'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('password-copy'),
-                      onPressed: _busy ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_label('copy')),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('password-save'),
-                      onPressed: _busy ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_label('save')),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_label('semantics')),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('password-length'),
+            controller: _length,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: _label('lengthLabel')),
+            onChanged: (_) => setState(_invalidate),
+            onSubmitted: (_) => _generate(),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          _classSwitch(
+            key: 'lowercase',
+            value: _lowercase,
+            onChanged: (value) => _setClass(() => _lowercase = value),
+          ),
+          _classSwitch(
+            key: 'uppercase',
+            value: _uppercase,
+            onChanged: (value) => _setClass(() => _uppercase = value),
+          ),
+          _classSwitch(
+            key: 'digits',
+            value: _digits,
+            onChanged: (value) => _setClass(() => _digits = value),
+          ),
+          _classSwitch(
+            key: 'symbols',
+            value: _symbols,
+            onChanged: (value) => _setClass(() => _symbols = value),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('password-generate'),
+            style: primaryActionStyle(context),
+            onPressed: _busy ? null : _generate,
+            child: Text(_label('generate')),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('password-error')),
               ),
             ),
-          ),
-        ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('password-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            Focus(
+              focusNode: _resultFocus,
+              child: Semantics(
+                key: const Key('password-result'),
+                container: true,
+                focusable: true,
+                liveRegion: true,
+                excludeSemantics: true,
+                role: SemanticsRole.region,
+                label: _label('resultLabel'),
+                value: '${_label('success')} ${output.password}',
+                child: ResultPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _label('resultLabel'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: BifrostSpace.s8),
+                      SelectableText(
+                        output.password,
+                        key: const Key('password-output'),
+                        style: monoOf(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('password-copy'),
+              onPressed: _busy ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_label('copy')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('password-save'),
+              onPressed: _busy ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_label('save')),
+            ),
+          ],
+        ],
       ),
     ),
   );
@@ -309,6 +307,7 @@ final class _PasswordPageState extends State<PasswordPage> {
     required ValueChanged<bool> onChanged,
   }) => SwitchListTile(
     key: Key('password-$key'),
+    contentPadding: EdgeInsets.zero,
     title: Text(_label(key)),
     value: value,
     onChanged: onChanged,

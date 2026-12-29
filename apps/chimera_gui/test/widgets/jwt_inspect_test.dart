@@ -478,6 +478,12 @@ void main() {
           expect(size.width, greaterThanOrEqualTo(48), reason: name);
           expect(size.height, greaterThanOrEqualTo(48), reason: name);
         }
+        // flutter_test's tap-target guideline measures, instead of skipping, a
+        // target cut at the top of a scroll view under an app bar (_traverse).
+        await tester.ensureVisible(
+          find.byKey(const Key('jwt-inspect-token-paste')),
+        );
+        await tester.pump();
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));

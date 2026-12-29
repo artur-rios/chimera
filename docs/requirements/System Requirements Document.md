@@ -177,7 +177,7 @@ preference, file/clipboard, and update adapters vary by target.
 | FR-PL-04 | The CLI shall accept operation input through arguments, standard input, or local file flags when applicable. |
 | FR-PL-05 | The CLI shall write human-readable output or a stable JSON result selected by the caller. |
 | FR-PL-06 | The CLI shall use documented nonzero exit codes for validation, processing, file-access, resource, and update failures. |
-| FR-PL-07 | The interactive interfaces shall let the user select and locally persist a light or dark theme. |
+| FR-PL-07 | The interactive interfaces shall follow the device's light or dark appearance by default and let the user select and locally persist the system, light, or dark theme. |
 | FR-PL-08 | The interactive interfaces shall support English and Brazilian Portuguese and default to English. |
 | FR-PL-09 | The system shall discard operation inputs and results after returning them. |
 | FR-PL-10 | The system shall never transmit utility input or output off the user's device. |
@@ -272,7 +272,7 @@ erDiagram
 
 | Field | Type | Constraints | Description |
 | --- | --- | --- | --- |
-| `theme` | Enum | `light` or `dark`; default `light` | Persisted visual theme. |
+| `theme` | Enum | `system`, `light`, or `dark`; default `system` | Persisted visual theme; `system` follows the device's appearance. |
 | `language` | BCP 47 tag | `en` or `pt-BR`; default `en` | Persisted interface language. |
 
 ### 4.6 Synthetic Person Fields

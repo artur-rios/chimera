@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef JsonFormatFilePicker = Future<String?> Function();
 typedef JsonFormatFileSaver = Future<bool> Function(
@@ -216,134 +221,119 @@ final class _JsonFormatPageState extends State<JsonFormatPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('jsonFormat.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('json-format-input'),
-                    controller: _inputController,
-                    minLines: 5,
-                    maxLines: 14,
-                    decoration: InputDecoration(
-                      labelText: _message('jsonFormat.inputLabel'),
-                      alignLabelWithHint: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('json-format-file'),
-                    onPressed: _isRunning ? null : _loadFile,
-                    icon: const Icon(Icons.file_open),
-                    label: Text(_message('jsonFormat.fileAction')),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('json-format-paste'),
-                    onPressed: _isRunning ? null : _paste,
-                    icon: const Icon(Icons.content_paste),
-                    label: Text(_message('jsonFormat.pasteAction')),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    key: const Key('json-format-indent'),
-                    initialValue: _indent,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: _message('jsonFormat.indentLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: <int>[2, 4]
-                        .map(
-                          (value) => DropdownMenuItem<int>(
-                            value: value,
-                            child: Text(
-                              _message('jsonFormat.indent.$value'),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
-                    onChanged: _isRunning
-                        ? null
-                        : (value) => setState(() {
-                            if (value != null) _indent = value;
-                          }),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    key: const Key('json-format-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('jsonFormat.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('json-format-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice case final notice?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Semantics(liveRegion: true, child: Text(notice)),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      key: const Key('json-format-result-semantics'),
-                      liveRegion: true,
-                      label: _message('jsonFormat.resultLabel'),
-                      value: output.formatted,
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: SelectableText(
-                          output.formatted,
-                          key: const Key('json-format-result'),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('json-format-copy'),
-                      onPressed: _isRunning ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_message('jsonFormat.copyAction')),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('json-format-save'),
-                      onPressed: _isRunning ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_message('jsonFormat.saveAction')),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+  /// The choices of the `json-format-indent` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<int>> get _jsonFormatIndentItems => <int>[2, 4]
+      .map(
+        (value) => DropdownMenuItem<int>(
+          value: value,
+          child: Text(
+            _message('jsonFormat.indent.$value'),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+      )
+      .toList(growable: false);
+
+  @override
+  Widget build(BuildContext context) {
+    return ToolPage(
+      title: _message('jsonFormat.pageTitle'),
+      maxWidth: BifrostSizes.readingMax,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('json-format-input'),
+            controller: _inputController,
+            minLines: 5,
+            maxLines: 14,
+            decoration: InputDecoration(
+              labelText: _message('jsonFormat.inputLabel'),
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('json-format-file'),
+            onPressed: _isRunning ? null : _loadFile,
+            icon: const Icon(Icons.file_open),
+            label: Text(_message('jsonFormat.fileAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('json-format-paste'),
+            onPressed: _isRunning ? null : _paste,
+            icon: const Icon(Icons.content_paste),
+            label: Text(_message('jsonFormat.pasteAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          DropdownButtonFormField<int>(
+            key: const Key('json-format-indent'),
+            initialValue: _indent,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _message('jsonFormat.indentLabel'),
+            ),
+            items: _jsonFormatIndentItems,
+            selectedItemBuilder: oneLineSelection(_jsonFormatIndentItems),
+            onChanged: _isRunning
+                ? null
+                : (value) => setState(() {
+                    if (value != null) _indent = value;
+                  }),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          ElevatedButton(
+            key: const Key('json-format-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('jsonFormat.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('json-format-error')),
+              ),
+            ),
+          ],
+          if (_notice case final notice?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(liveRegion: true, child: Text(notice)),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              key: const Key('json-format-result-semantics'),
+              liveRegion: true,
+              label: _message('jsonFormat.resultLabel'),
+              value: output.formatted,
+              child: ResultPanel(
+                child: SelectableText(
+                  output.formatted,
+                  key: const Key('json-format-result'),
+                  style: monoOf(context),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('json-format-copy'),
+              onPressed: _isRunning ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_message('jsonFormat.copyAction')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('json-format-save'),
+              onPressed: _isRunning ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_message('jsonFormat.saveAction')),
+            ),
+          ],
+        ],
       ),
     );
   }

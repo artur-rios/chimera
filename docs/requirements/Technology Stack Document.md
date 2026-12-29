@@ -44,7 +44,8 @@ implementation of an algorithm.
 
 | Package | Version | Used by | Role |
 | --- | --- | --- | --- |
-| **material_ui** | Latest stable at implementation time | GUI | Supplies the Material widgets and theme, which Flutter 3.50 moved out of the SDK (`package:flutter/material.dart` is deprecated there). Every Material import comes from this package. |
+| **material_ui** | Latest stable at implementation time | GUI | Supplies the Material widgets, which Flutter 3.50 moved out of the SDK (`package:flutter/material.dart` is deprecated there); the theme is Bifrost's. Every Material import comes from this package. |
+| **bifrost_ui** | A Git tag (or commit) of Bifrost, from its public GitHub mirror | GUI | Supplies the shared design system: the light and dark themes, the bundled Geist and JetBrains Mono fonts, the tokens, and the shared widgets. |
 | **flutter_localizations** | Flutter SDK | GUI | Supplies Flutter localization integration. |
 | **intl** | Latest stable at implementation time | GUI and core | Resolves localized messages, dates, and locale data. |
 | **shared_preferences** | Latest stable at implementation time | GUI | Stores only theme and language preferences. |
@@ -89,7 +90,7 @@ The `shared_preferences` adapter stores exactly two values on the user's device:
 
 | Key | Type | Allowed values | Default |
 | --- | --- | --- | --- |
-| `theme` | String enum | `light`, `dark` | `light` |
+| `theme` | String enum | `system`, `light`, `dark` | `system` |
 | `language` | BCP 47 language tag | `en`, `pt-BR` | `en` |
 
 The core and CLI packages do not depend on this adapter. Operation requests and
@@ -169,6 +170,7 @@ locally built container or the explicitly selected deployment environment.
 | Architecture | go_router | Latest stable at implementation time |
 | CLI | args | Latest stable at implementation time |
 | Design system | material_ui | Latest stable at implementation time |
+| Design system | bifrost_ui | Git tag or commit (GitHub mirror) |
 | Localization | flutter_localizations | Flutter SDK |
 | Localization | intl | Latest stable at implementation time |
 | Local state | shared_preferences | Latest stable at implementation time |

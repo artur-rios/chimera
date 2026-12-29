@@ -26,6 +26,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.byKey(const Key('theme-selector')));
         await tester.pumpAndSettle();
+        expect(_selected(tester), <ThemeMode>{ThemeMode.system});
         await tester.tap(find.text(locale == 'en' ? 'Dark' : 'Escuro').last);
         await tester.pumpAndSettle();
 
@@ -72,6 +73,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('theme-selector')));
       await tester.pumpAndSettle();
+      expect(_selected(tester), <ThemeMode>{ThemeMode.system});
       await tester.tap(find.text('Dark').last);
       await tester.pumpAndSettle();
 
@@ -89,6 +91,10 @@ void main() {
     },
   );
 }
+
+Set<ThemeMode> _selected(WidgetTester tester) => tester
+    .widget<SegmentedButton<ThemeMode>>(find.byKey(const Key('theme-selector')))
+    .selected;
 
 final class _MemoryPreferenceGateway implements PreferenceGateway {
   _MemoryPreferenceGateway({this.fails = false});

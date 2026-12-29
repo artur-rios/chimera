@@ -63,8 +63,16 @@ void main() {
   });
 
   group('ThemePreferenceController', () {
+    test('GivenNewController_WhenNotRestored_ThenSystemModeApplies', () {
+      final controller = ThemePreferenceController(_FakePreferenceGateway());
+
+      expect(controller.mode, ThemeMode.system);
+      expect(controller.status, ThemePreferenceStatus.idle);
+      controller.dispose();
+    });
+
     test(
-      'GivenMissingOrInvalidPreference_WhenRestored_ThenLightDefaultRemains',
+      'GivenMissingOrInvalidPreference_WhenRestored_ThenSystemDefaultRemains',
       () async {
         for (final stored in <String?>[null, '', 'system', 'DARK']) {
           final controller = ThemePreferenceController(
@@ -73,7 +81,7 @@ void main() {
 
           await controller.restore();
 
-          expect(controller.mode, ThemeMode.light);
+          expect(controller.mode, ThemeMode.system);
           expect(controller.status, ThemePreferenceStatus.idle);
           controller.dispose();
         }
@@ -98,8 +106,18 @@ void main() {
       },
     );
 
+    test('GivenStoredSystem_WhenRestored_ThenSystemIsApplied', () async {
+      final system = ThemePreferenceController(
+        _FakePreferenceGateway(stored: 'system'),
+      );
+      await system.restore();
+
+      expect(system.mode, ThemeMode.system);
+      expect(system.status, ThemePreferenceStatus.idle);
+    });
+
     test(
-      'GivenReadFailure_WhenRestored_ThenLightAndUnavailableStatusRemain',
+      'GivenReadFailure_WhenRestored_ThenSystemAndUnavailableStatusRemain',
       () async {
         final controller = ThemePreferenceController(
           _FakePreferenceGateway(readFails: true),
@@ -107,7 +125,7 @@ void main() {
 
         await controller.restore();
 
-        expect(controller.mode, ThemeMode.light);
+        expect(controller.mode, ThemeMode.system);
         expect(controller.status, ThemePreferenceStatus.notSaved);
       },
     );
@@ -127,6 +145,35 @@ void main() {
       pending.complete(const ChimeraSuccess<void>(null));
       await selection;
       expect(controller.status, ThemePreferenceStatus.saved);
+    });
+
+    test(
+      'GivenDarkRestored_WhenSystemSelected_ThenSystemAppliesAndIsSaved',
+      () async {
+        final gateway = _FakePreferenceGateway(stored: 'dark');
+        final controller = ThemePreferenceController(gateway);
+        await controller.restore();
+
+        final selection = controller.select(ThemeMode.system);
+
+        expect(controller.mode, ThemeMode.system);
+        expect(controller.status, ThemePreferenceStatus.saving);
+        await selection;
+        expect(gateway.writes, <String>['system']);
+        expect(controller.mode, ThemeMode.system);
+        expect(controller.status, ThemePreferenceStatus.saved);
+      },
+    );
+
+    test('GivenWriteFailure_WhenSystemSelected_ThenSessionSystemRemainsAndNotSavedIsReported', () async {
+      final gateway = _FakePreferenceGateway(writeFails: true);
+      final controller = ThemePreferenceController(gateway);
+
+      await controller.select(ThemeMode.system);
+
+      expect(gateway.writes, <String>['system']);
+      expect(controller.mode, ThemeMode.system);
+      expect(controller.status, ThemePreferenceStatus.notSaved);
     });
 
     test('GivenWriteFailure_WhenSelected_ThenSessionThemeRemainsAndNotSavedIsReported', () async {

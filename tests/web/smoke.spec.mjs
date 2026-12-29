@@ -66,7 +66,8 @@ test('GivenLanguageSelection_WhenPageReloads_ThenPortugueseIsRestoredOffline', a
   }
   await expect(portuguese).toBeVisible();
   await portuguese.click();
-  await expect(page.getByText('Portugu\u00eas (Brasil) aplicado e salvo.', { exact: true }))
+  // Exclude Flutter's hidden live-announcement mirror of the status text.
+  await expect(page.locator('span', { hasText: /^Portugu\u00eas \(Brasil\) aplicado e salvo\.$/ }))
     .toBeVisible();
   await expect(page.getByRole('button', { name: 'Claro', exact: true })).toBeVisible();
 

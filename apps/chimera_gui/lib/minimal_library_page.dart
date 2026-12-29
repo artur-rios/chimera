@@ -1,9 +1,12 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'look.dart';
 import 'minimal_library_runtime.dart';
+import 'tool_page.dart';
 
 typedef MinimalParametersPicker = Future<String?> Function();
 const _fields = [
@@ -136,70 +139,69 @@ class _MinimalLibraryPageState extends State<MinimalLibraryPage> {
   Widget build(BuildContext context) {
     final supported = widget.supported ?? minimalLibrarySupported;
     final enabled = supported && !_busy && !_loadingParameters;
-    return Scaffold(
-      appBar: AppBar(title: Text(message('dotnetMinimal.title'))),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(message('dotnetMinimal.description')),
-                if (!supported) Text(message('dotnetMinimal.unsupported')),
-                SwitchListTile(
-                  key: const Key('dotnet-minimal-json-mode'),
-                  title: Text(message('dotnetMinimal.jsonMode')),
-                  value: _jsonMode,
-                  onChanged: !enabled
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _jsonMode = value;
-                            _result = null;
-                          });
-                        },
-                ),
-                if (_jsonMode)
-                  OutlinedButton(
-                    key: const Key('dotnet-minimal-load-parameters'),
-                    onPressed: enabled ? _loadParameters : null,
-                    child: Text(message('dotnetMinimal.loadParameters')),
-                  )
-                else
-                  for (final field in _fields)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextField(
-                        key: Key('dotnet-minimal-$field'),
-                        controller: _controllers[field],
-                        enabled: enabled,
-                        decoration: InputDecoration(
-                          labelText: message('dotnetMinimal.field.$field'),
-                        ),
-                      ),
-                    ),
-                FilledButton(
-                  key: const Key('dotnet-minimal-create'),
-                  onPressed: !enabled || (_jsonMode && _parametersJson == null)
-                      ? null
-                      : _create,
-                  child: Text(
-                    message(
-                      _busy ? 'scaffold.working' : 'dotnetMinimal.create',
-                    ),
+    return ToolPage(
+      title: message('dotnetMinimal.title'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(message('dotnetMinimal.description')),
+          const SizedBox(height: BifrostSpace.s16),
+          if (!supported) ...[
+            MutedLine(child: Text(message('dotnetMinimal.unsupported'))),
+            const SizedBox(height: BifrostSpace.s16),
+          ],
+          SwitchListTile(
+            key: const Key('dotnet-minimal-json-mode'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(message('dotnetMinimal.jsonMode')),
+            value: _jsonMode,
+            onChanged: !enabled
+                ? null
+                : (value) {
+                    setState(() {
+                      _jsonMode = value;
+                      _result = null;
+                    });
+                  },
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          if (_jsonMode)
+            OutlinedButton(
+              key: const Key('dotnet-minimal-load-parameters'),
+              onPressed: enabled ? _loadParameters : null,
+              child: Text(message('dotnetMinimal.loadParameters')),
+            )
+          else
+            for (final field in _fields)
+              Padding(
+                padding: const EdgeInsets.only(bottom: BifrostSpace.s12),
+                child: TextField(
+                  key: Key('dotnet-minimal-$field'),
+                  controller: _controllers[field],
+                  enabled: enabled,
+                  decoration: InputDecoration(
+                    labelText: message('dotnetMinimal.field.$field'),
                   ),
                 ),
-                if (_result != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: SelectionArea(child: Text(_result!)),
-                  ),
-              ],
+              ),
+          const SizedBox(height: BifrostSpace.s16),
+          FilledButton(
+            key: const Key('dotnet-minimal-create'),
+            onPressed: !enabled || (_jsonMode && _parametersJson == null)
+                ? null
+                : _create,
+            child: Text(
+              message(_busy ? 'scaffold.working' : 'dotnetMinimal.create'),
             ),
           ),
-        ),
+          if (_result != null) ...[
+            const SizedBox(height: BifrostSpace.s16),
+            Semantics(
+              liveRegion: true,
+              child: SelectionArea(child: Text(_result!)),
+            ),
+          ],
+        ],
       ),
     );
   }

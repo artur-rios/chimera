@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef PersonOperationService =
     OperationService<PersonOperationRequest, PersonOutput>;
@@ -213,154 +217,139 @@ final class _PersonPageState extends State<PersonPage> {
     super.dispose();
   }
 
+  /// The choices of the `person-locale` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _personLocaleItems => [
+    DropdownMenuItem(value: 'us', child: Text(_label('locale.us'))),
+    DropdownMenuItem(value: 'br', child: Text(_label('locale.br'))),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: ReadingOrderTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_label('semantics')),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: const Key('person-locale'),
-                    isExpanded: true,
-                    initialValue: _locale,
-                    decoration: InputDecoration(
-                      labelText: _label('localeLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'us',
-                        child: Text(_label('locale.us')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'br',
-                        child: Text(_label('locale.br')),
-                      ),
-                    ],
-                    onChanged: _busy ? null : _selectLocale,
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('person-min-age'),
-                    controller: _minAge,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: _label('minAgeLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('person-max-age'),
-                    controller: _maxAge,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: _label('maxAgeLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('person-count'),
-                    controller: _count,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: _label('countLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                    onSubmitted: (_) => _generate(),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    key: const Key('person-generate'),
-                    onPressed: _busy ? null : _generate,
-                    child: Text(_label('generate')),
-                  ),
-                  if (_error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('person-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  if (_notice case final notice?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(notice, key: const Key('person-notice')),
-                    ),
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    Focus(
-                      focusNode: _resultFocus,
-                      child: Semantics(
-                        key: const Key('person-result'),
-                        container: true,
-                        focusable: true,
-                        liveRegion: true,
-                        excludeSemantics: true,
-                        role: SemanticsRole.region,
-                        label: _label('resultLabel'),
-                        value:
-                            '${_label('success')} ${_label('syntheticLabel')} ${_formatPeople(output)}',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _label('resultLabel'),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              _label('syntheticLabel'),
-                              key: const Key('person-synthetic-label'),
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                            SelectableText(
-                              _formatPeople(output),
-                              key: const Key('person-output'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('person-copy'),
-                      onPressed: _busy ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_label('copy')),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('person-save'),
-                      onPressed: _busy ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_label('save')),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_label('semantics')),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('person-locale'),
+            isExpanded: true,
+            initialValue: _locale,
+            decoration: InputDecoration(labelText: _label('localeLabel')),
+            items: _personLocaleItems,
+            selectedItemBuilder: oneLineSelection(_personLocaleItems),
+            onChanged: _busy ? null : _selectLocale,
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('person-min-age'),
+            controller: _minAge,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(labelText: _label('minAgeLabel')),
+            onChanged: (_) => setState(_invalidate),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('person-max-age'),
+            controller: _maxAge,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(labelText: _label('maxAgeLabel')),
+            onChanged: (_) => setState(_invalidate),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('person-count'),
+            controller: _count,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: _label('countLabel')),
+            onChanged: (_) => setState(_invalidate),
+            onSubmitted: (_) => _generate(),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('person-generate'),
+            style: primaryActionStyle(context),
+            onPressed: _busy ? null : _generate,
+            child: Text(_label('generate')),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('person-error')),
               ),
             ),
-          ),
-        ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('person-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            Focus(
+              focusNode: _resultFocus,
+              child: Semantics(
+                key: const Key('person-result'),
+                container: true,
+                focusable: true,
+                liveRegion: true,
+                excludeSemantics: true,
+                role: SemanticsRole.region,
+                label: _label('resultLabel'),
+                value:
+                    '${_label('success')} ${_label('syntheticLabel')} ${_formatPeople(output)}',
+                child: ResultPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _label('resultLabel'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: BifrostSpace.s8),
+                      WarningLine(
+                        child: Text(
+                          _label('syntheticLabel'),
+                          key: const Key('person-synthetic-label'),
+                        ),
+                      ),
+                      const SizedBox(height: BifrostSpace.s8),
+                      SelectableText(
+                        _formatPeople(output),
+                        key: const Key('person-output'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('person-copy'),
+              onPressed: _busy ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_label('copy')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('person-save'),
+              onPressed: _busy ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_label('save')),
+            ),
+          ],
+        ],
       ),
     ),
   );

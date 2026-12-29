@@ -18,10 +18,12 @@ including sequences and flags; it is not a subset for a test fixture.
 - License Git blob: `d952d62c065f3f35fb83a173496e90b21525aef3`
 - License SHA-256: `6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2`
 
-Flutter's font manifest loads the font at startup. The app theme selects it as
-a fallback only on web; native platforms retain their system font selection.
-Roboto precedes emoji in the web fallback list so unavailable platform or
-monospace font names retain the existing Latin, digit, and spacing metrics.
+Flutter's font manifest loads the font at startup. Latin text is Geist, which
+the Bifrost design system bundles with JetBrains Mono, and every text style of
+the theme falls back to JetBrains Mono first. The app theme adds Roboto and
+then this font after it only on web, so a glyph neither Bifrost font has is
+drawn from a font loaded before startup; native platforms add none and keep
+their system's fallback.
 The font, attribution, and license are normal checked-in build inputs and ship
 in the application assets. No build-time download or developer cache is needed.
 

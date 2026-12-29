@@ -1,8 +1,12 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_runtime.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef DotnetBuilder = Future<ChimeraResult<DotnetBuildOutput>> Function(
   DotnetBuildRequest request, {
@@ -26,6 +30,22 @@ class DotnetBuildPage extends StatefulWidget {
   State<DotnetBuildPage> createState() => _DotnetBuildPageState();
 }
 
+/// The status while a build runs.
+const _running = 'dotnet.running';
+
+/// The status of a build that succeeded.
+const _succeeded = 'dotnet.succeeded';
+
+/// The message keys of a build the user cancelled. The service reports a
+/// cancel as a failure, but the user asked for it: its status stays a plain
+/// line, not a failure's.
+const _cancelKeys = {'error.dotnet.cancelled'};
+
+/// The statuses drawn as a plain line: the run's progress, its success and
+/// a cancel, each named once above and set from that name. Any other
+/// status is a failure's message key, drawn as a failure.
+const _plainKeys = {_running, _succeeded, ..._cancelKeys};
+
 class _DotnetBuildPageState extends State<DotnetBuildPage> {
   final _source = TextEditingController(text: './src');
   final _solution = TextEditingController();
@@ -48,7 +68,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     setState(() {
       _cancellation = token;
       _diagnostics = '';
-      _status = 'dotnet.running';
+      _status = _running;
     });
     final result = await (widget.builder ?? createDotnetBuildService().build)(
       DotnetBuildRequest(
@@ -70,7 +90,7 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     setState(() {
       _cancellation = null;
       _status = result is ChimeraSuccess<DotnetBuildOutput>
-          ? 'dotnet.succeeded'
+          ? _succeeded
           : (result as ChimeraFailure<DotnetBuildOutput>).messageKey;
       if (result is ChimeraFailure<DotnetBuildOutput>) {
         final exitCode = result.details['exitCode'];
@@ -86,85 +106,115 @@ class _DotnetBuildPageState extends State<DotnetBuildPage> {
     });
   }
 
+  /// The choices of the `dotnet-configuration` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _dotnetConfigurationItems => [
+    DropdownMenuItem(value: 'both', child: Text(text('dotnet.both'))),
+    const DropdownMenuItem(value: 'Debug', child: Text('Debug')),
+    const DropdownMenuItem(value: 'Release', child: Text('Release')),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final supported = widget.supported ?? dotnetBuildSupported;
     final running = _cancellation != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(text('dotnet.title'))),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!supported) Text(text('error.dotnet.unsupported')),
-            TextField(
-              key: const Key('dotnet-source'),
-              controller: _source,
-              enabled: supported && !running,
-              decoration: InputDecoration(labelText: text('dotnet.source')),
+    final diagnostics = SelectionArea(
+      child: Text(
+        _diagnostics,
+        key: const Key('dotnet-diagnostics'),
+        style: monoOf(context),
+      ),
+    );
+    return ToolPage(
+      title: text('dotnet.title'),
+      maxWidth: BifrostSizes.readingMax,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!supported) ...[
+            MutedLine(child: Text(text('error.dotnet.unsupported'))),
+            const SizedBox(height: BifrostSpace.s16),
+          ],
+          TextField(
+            key: const Key('dotnet-source'),
+            controller: _source,
+            enabled: supported && !running,
+            decoration: InputDecoration(labelText: text('dotnet.source')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('dotnet-solution'),
+            controller: _solution,
+            enabled: supported && !running,
+            decoration: InputDecoration(labelText: text('dotnet.solution')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('dotnet-configuration'),
+            initialValue: 'both',
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: text('dotnet.configuration'),
             ),
-            TextField(
-              key: const Key('dotnet-solution'),
-              controller: _solution,
-              enabled: supported && !running,
-              decoration: InputDecoration(labelText: text('dotnet.solution')),
-            ),
-            DropdownButtonFormField<String>(
-              key: const Key('dotnet-configuration'),
-              initialValue: 'both',
-              decoration: InputDecoration(
-                labelText: text('dotnet.configuration'),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: 'both',
-                  child: Text(text('dotnet.both')),
-                ),
-                const DropdownMenuItem(value: 'Debug', child: Text('Debug')),
-                const DropdownMenuItem(
-                  value: 'Release',
-                  child: Text('Release'),
-                ),
-              ],
-              onChanged: !supported || running
-                  ? null
-                  : (value) {
-                      _configuration = value == 'both' ? null : value;
-                    },
-            ),
-            CheckboxListTile(
-              title: Text(text('dotnet.noRestore')),
-              value: _noRestore,
-              onChanged: !supported || running
-                  ? null
-                  : (value) {
-                      setState(() {
-                        _noRestore = value!;
-                      });
-                    },
-            ),
-            ElevatedButton(
-              key: const Key('dotnet-build'),
-              onPressed: !supported || running ? null : _build,
-              child: Text(text('dotnet.build')),
-            ),
-            if (running)
-              OutlinedButton(
-                key: const Key('dotnet-cancel'),
-                onPressed: _cancellation!.cancel,
-                child: Text(text('dotnet.cancel')),
-              ),
-            if (_status != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(text(_status!), key: const Key('dotnet-status')),
-              ),
-            SelectionArea(
-              child: Text(_diagnostics, key: const Key('dotnet-diagnostics')),
+            items: _dotnetConfigurationItems,
+            selectedItemBuilder: oneLineSelection(_dotnetConfigurationItems),
+            onChanged: !supported || running
+                ? null
+                : (value) {
+                    _configuration = value == 'both' ? null : value;
+                  },
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(text('dotnet.noRestore')),
+            value: _noRestore,
+            onChanged: !supported || running
+                ? null
+                : (value) {
+                    setState(() {
+                      _noRestore = value!;
+                    });
+                  },
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('dotnet-build'),
+            style: primaryActionStyle(context),
+            onPressed: !supported || running ? null : _build,
+            child: Text(text('dotnet.build')),
+          ),
+          if (running) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton(
+              key: const Key('dotnet-cancel'),
+              onPressed: _cancellation!.cancel,
+              child: Text(text('dotnet.cancel')),
             ),
           ],
-        ),
+          if (_status case final status?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            // One line whatever the status, so that its live region keeps
+            // its node when a run ends in a failure.
+            StatusLine(
+              kind: _plainKeys.contains(status)
+                  ? StatusKind.plain
+                  : StatusKind.failure,
+              child: Semantics(
+                liveRegion: true,
+                child: Text(text(status), key: const Key('dotnet-status')),
+              ),
+            ),
+          ],
+          // The run's console output: in a panel once there is some, and
+          // in the same selection area as before.
+          if (_diagnostics.isEmpty)
+            diagnostics
+          else ...[
+            const SizedBox(height: BifrostSpace.s16),
+            ResultPanel(child: diagnostics),
+          ],
+        ],
       ),
     );
   }

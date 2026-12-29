@@ -1,8 +1,12 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_clean_runtime.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 final class DotnetCleanPage extends StatefulWidget {
   const DotnetCleanPage({
@@ -68,28 +72,31 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
     final preview = _preview;
     final service = _service;
     if (preview == null || service == null || _busy) return;
-    final approved = await showDialog<bool>(
+    // Bifrost's confirmation: a centred dialog from a medium window up, a
+    // bottom sheet in a compact one, its body scrolling between the title
+    // and the actions. Below 600 px it is a sheet, which the platform
+    // announces as "Dialog".
+    final approved = await showBifrostDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_message('confirm')),
-        content: SingleChildScrollView(
-          child: SelectableText(
-            '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('dotnet-clean-cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_message('cancel')),
-          ),
-          FilledButton(
-            key: const Key('dotnet-clean-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(_message('confirm')),
-          ),
-        ],
+      size: BifrostDialogSize.confirmation,
+      title: _message('confirm'),
+      // The paths in the mono, as the preview panel shows them.
+      content: (context) => SelectableText(
+        '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
+        style: monoOf(context),
       ),
+      actions: (context) => [
+        TextButton(
+          key: const Key('dotnet-clean-cancel'),
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(_message('cancel')),
+        ),
+        FilledButton(
+          key: const Key('dotnet-clean-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(_message('confirm')),
+        ),
+      ],
     );
     if (approved != true || !mounted || !identical(preview, _preview)) return;
     setState(() {
@@ -116,58 +123,70 @@ final class _DotnetCleanPageState extends State<DotnetCleanPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_service == null)
-                Text(_message('unsupported'))
-              else ...[
-                TextField(
-                  key: const Key('dotnet-clean-root'),
-                  controller: _root,
-                  enabled: !_busy,
-                  decoration: InputDecoration(labelText: _message('root')),
-                  onChanged: (_) => setState(() {
-                    _preview = null;
-                    _status = null;
-                  }),
+  Widget build(BuildContext context) {
+    // Whether the follow-up (delete) shows: one primary action per view, so
+    // the first turns tonal once it does.
+    final deletable = _preview?.paths.isNotEmpty ?? false;
+
+    return ToolPage(
+      title: _message('title'),
+      maxWidth: 800,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_service == null)
+            MutedLine(child: Text(_message('unsupported')))
+          else ...[
+            TextField(
+              key: const Key('dotnet-clean-root'),
+              controller: _root,
+              enabled: !_busy,
+              decoration: InputDecoration(labelText: _message('root')),
+              onChanged: (_) => setState(() {
+                _preview = null;
+                _status = null;
+              }),
+            ),
+            const SizedBox(height: BifrostSpace.s16),
+            FilledButton(
+              key: const Key('dotnet-clean-preview'),
+              // One primary action per view: the primary while it is
+              // the only action, the theme's tonal one once delete shows.
+              style: deletable ? tonalActionStyle(context) : null,
+              onPressed: _busy ? null : _scan,
+              child: Text(_message('preview')),
+            ),
+            if (_preview case final preview?) ...[
+              const SizedBox(height: BifrostSpace.s16),
+              ResultPanel(
+                child: SelectableText(
+                  '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
+                  style: monoOf(context),
                 ),
-                const SizedBox(height: 16),
+              ),
+              if (deletable) ...[
+                const SizedBox(height: BifrostSpace.s8),
                 FilledButton(
-                  key: const Key('dotnet-clean-preview'),
-                  onPressed: _busy ? null : _scan,
-                  child: Text(_message('preview')),
+                  key: const Key('dotnet-clean-delete'),
+                  onPressed: _busy ? null : _confirm,
+                  child: Text(_message('confirm')),
                 ),
-                if (_preview case final preview?) ...[
-                  const SizedBox(height: 16),
-                  SelectableText(
-                    '${_message('scope')}: ${preview.root}\n${preview.paths.join('\n')}',
-                  ),
-                  if (preview.paths.isNotEmpty)
-                    FilledButton(
-                      key: const Key('dotnet-clean-delete'),
-                      onPressed: _busy ? null : _confirm,
-                      child: Text(_message('confirm')),
-                    ),
-                ],
-                if (_busy) const LinearProgressIndicator(),
-                if (_status != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: SelectionArea(child: Text(_status!)),
-                  ),
               ],
             ],
-          ),
-        ),
+            if (_busy) ...[
+              const SizedBox(height: BifrostSpace.s8),
+              const LinearProgressIndicator(),
+            ],
+            if (_status != null) ...[
+              const SizedBox(height: BifrostSpace.s8),
+              Semantics(
+                liveRegion: true,
+                child: SelectionArea(child: Text(_status!)),
+              ),
+            ],
+          ],
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

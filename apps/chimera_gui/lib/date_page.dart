@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef DateFilePicker = Future<String?> Function();
 
@@ -128,127 +133,125 @@ final class _DatePageState extends State<DatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('date.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('date-value'),
-                    controller: _valueController,
-                    decoration: InputDecoration(
-                      labelText: _message('date.valueLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('date-file'),
-                    onPressed: _isRunning ? null : _loadFile,
-                    icon: const Icon(Icons.file_open),
-                    label: Text(_message('date.fileAction')),
-                  ),
-                  const SizedBox(height: 16),
-                  _representationField(
-                    key: const Key('date-source-representation'),
-                    value: _source,
-                    label: _message('date.sourceRepresentationLabel'),
-                    onChanged: (value) => setState(() => _source = value),
-                  ),
-                  if (_source == DateRepresentation.customPattern) ...<Widget>[
-                    const SizedBox(height: 16),
-                    TextField(
-                      key: const Key('date-source-pattern'),
-                      controller: _sourcePatternController,
-                      decoration: InputDecoration(
-                        labelText: _message('date.sourcePatternLabel'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('date-source-time-zone'),
-                    controller: _sourceZoneController,
-                    decoration: InputDecoration(
-                      labelText: _message('date.sourceTimeZoneLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _representationField(
-                    key: const Key('date-target-representation'),
-                    value: _target,
-                    label: _message('date.targetRepresentationLabel'),
-                    onChanged: (value) => setState(() => _target = value),
-                  ),
-                  if (_target == DateRepresentation.customPattern) ...<Widget>[
-                    const SizedBox(height: 16),
-                    TextField(
-                      key: const Key('date-target-pattern'),
-                      controller: _targetPatternController,
-                      decoration: InputDecoration(
-                        labelText: _message('date.targetPatternLabel'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('date-target-time-zone'),
-                    controller: _targetZoneController,
-                    decoration: InputDecoration(
-                      labelText: _message('date.targetTimeZoneLabel'),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    key: const Key('date-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('date.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('date-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Column(
-                        key: const Key('date-result'),
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          Text(
-                            '${_message('date.resultLabel')}: ${output.conversion.convertedValue}',
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${_message('date.utcLabel')}: ${output.conversion.utcIso8601}',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
+    return ToolPage(
+      title: _message('date.pageTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('date-value'),
+            controller: _valueController,
+            decoration: InputDecoration(labelText: _message('date.valueLabel')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('date-file'),
+            onPressed: _isRunning ? null : _loadFile,
+            icon: const Icon(Icons.file_open),
+            label: Text(_message('date.fileAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          _representationField(
+            key: const Key('date-source-representation'),
+            value: _source,
+            label: _message('date.sourceRepresentationLabel'),
+            onChanged: (value) => setState(() => _source = value),
+          ),
+          if (_source == DateRepresentation.customPattern) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            TextField(
+              key: const Key('date-source-pattern'),
+              controller: _sourcePatternController,
+              decoration: InputDecoration(
+                labelText: _message('date.sourcePatternLabel'),
               ),
             ),
+          ],
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('date-source-time-zone'),
+            controller: _sourceZoneController,
+            decoration: InputDecoration(
+              labelText: _message('date.sourceTimeZoneLabel'),
+            ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s16),
+          _representationField(
+            key: const Key('date-target-representation'),
+            value: _target,
+            label: _message('date.targetRepresentationLabel'),
+            onChanged: (value) => setState(() => _target = value),
+          ),
+          if (_target == DateRepresentation.customPattern) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s16),
+            TextField(
+              key: const Key('date-target-pattern'),
+              controller: _targetPatternController,
+              decoration: InputDecoration(
+                labelText: _message('date.targetPatternLabel'),
+              ),
+            ),
+          ],
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('date-target-time-zone'),
+            controller: _targetZoneController,
+            decoration: InputDecoration(
+              labelText: _message('date.targetTimeZoneLabel'),
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s24),
+          ElevatedButton(
+            key: const Key('date-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('date.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('date-error')),
+              ),
+            ),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            Semantics(
+              liveRegion: true,
+              child: ResultPanel(
+                child: Column(
+                  key: const Key('date-result'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _labelled(
+                      _message('date.resultLabel'),
+                      output.conversion.convertedValue,
+                    ),
+                    const SizedBox(height: BifrostSpace.s8),
+                    _labelled(
+                      _message('date.utcLabel'),
+                      output.conversion.utcIso8601,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
+
+  /// A result line: its label in the text face, its value (a date in a
+  /// machine format, data a user copies) in the mono.
+  Widget _labelled(String label, String value) => Text.rich(
+    TextSpan(
+      text: '$label: ',
+      children: <InlineSpan>[TextSpan(text: value, style: monoOf(context))],
+    ),
+  );
 
   Widget _representationField({
     required Key key,
@@ -260,15 +263,21 @@ final class _DatePageState extends State<DatePage> {
     initialValue: value,
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
-    items: <DropdownMenuItem<DateRepresentation>>[
-      for (final representation in DateRepresentation.values)
-        DropdownMenuItem<DateRepresentation>(
-          value: representation,
-          child: Text(
-            _message('date.representation.${representation.identifier}'),
-          ),
-        ),
-    ],
+    items: _representationItems,
+    selectedItemBuilder: oneLineSelection(_representationItems),
     onChanged: _isRunning ? null : (selected) => onChanged(selected!),
   );
+
+  /// The choices of both representation dropdowns,
+  /// for their menus and their chosen values.
+  List<DropdownMenuItem<DateRepresentation>> get _representationItems =>
+      <DropdownMenuItem<DateRepresentation>>[
+        for (final representation in DateRepresentation.values)
+          DropdownMenuItem<DateRepresentation>(
+            value: representation,
+            child: Text(
+              _message('date.representation.${representation.identifier}'),
+            ),
+          ),
+      ];
 }

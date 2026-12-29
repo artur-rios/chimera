@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:chimera_utilities/chimera_utilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef TextCompareFilePicker = Future<String?> Function();
 typedef TextCompareFileSaver = Future<bool> Function(
@@ -283,14 +288,13 @@ final class _TextComparePageState extends State<TextComparePage> {
         },
         decoration: InputDecoration(
           labelText: _message('textCompare.${side}InputLabel'),
-          border: const OutlineInputBorder(),
           alignLabelWithHint: true,
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: BifrostSpace.s8),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: BifrostSpace.s8,
+        runSpacing: BifrostSpace.s8,
         children: <Widget>[
           OutlinedButton.icon(
             key: Key('text-compare-$side-file'),
@@ -328,34 +332,46 @@ final class _TextComparePageState extends State<TextComparePage> {
         Icons.add_circle_outline,
       ),
     };
+    // A span keeps a fill of its own, the scheme's container colour of its
+    // kind (named in test/page_pieces_guard_test.dart), on Bifrost's tokens.
     return Container(
       key: Key('text-compare-span-$index'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: BifrostSpace.s8),
+      padding: const EdgeInsets.all(BifrostSpace.s12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(BifrostRadius.field),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(icon, color: foreground, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                _message('textCompare.kind.${span.kind.slug}'),
-                key: Key('text-compare-span-$index-kind'),
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: foreground),
+              // One line of the words beside it high (labelLarge is
+              // Bifrost's button style), scaled with the text.
+              Icon(
+                icon,
+                color: foreground,
+                size: BifrostTypeScale.button.height,
+                applyTextScaling: true,
+              ),
+              const SizedBox(width: BifrostSpace.s8),
+              Expanded(
+                child: Text(
+                  _message('textCompare.kind.${span.kind.slug}'),
+                  key: Key('text-compare-span-$index-kind'),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: foreground),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: BifrostSpace.s8),
           SelectableText(
             span.text,
             key: Key('text-compare-span-$index-text'),
-            style: TextStyle(
+            style: monoOf(context).copyWith(
               color: foreground,
               decoration: span.kind == TextDiffKind.removed
                   ? TextDecoration.lineThrough
@@ -376,164 +392,160 @@ final class _TextComparePageState extends State<TextComparePage> {
     role: SemanticsRole.region,
     label: _message('textCompare.outputLabel'),
     value: _semanticValue(output),
+    // The result's Key stays on the Container it has always named; the
+    // panel inside it draws the edge.
     child: Container(
       key: const Key('text-compare-result'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            _message('textCompare.outputLabel'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 360,
-            child: ListView.builder(
-              key: const Key('text-compare-spans'),
-              primary: false,
-              scrollCacheExtent: const ScrollCacheExtent.pixels(0),
-              itemCount: output.spans.length,
-              itemBuilder: (context, index) =>
-                  _diffSpan(output.spans[index], index),
+      child: ResultPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              _message('textCompare.outputLabel'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${_message('textCompare.addedCountLabel')}: '
-            '${output.summary.added}',
-          ),
-          Text(
-            '${_message('textCompare.removedCountLabel')}: '
-            '${output.summary.removed}',
-          ),
-          Text(
-            '${_message('textCompare.unchangedCountLabel')}: '
-            '${output.summary.unchanged}',
-          ),
-        ],
+            const SizedBox(height: BifrostSpace.s8),
+            SizedBox(
+              height: 360,
+              child: ListView.builder(
+                key: const Key('text-compare-spans'),
+                primary: false,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                itemCount: output.spans.length,
+                itemBuilder: (context, index) =>
+                    _diffSpan(output.spans[index], index),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s12),
+            Text(
+              '${_message('textCompare.addedCountLabel')}: '
+              '${output.summary.added}',
+            ),
+            Text(
+              '${_message('textCompare.removedCountLabel')}: '
+              '${output.summary.removed}',
+            ),
+            Text(
+              '${_message('textCompare.unchangedCountLabel')}: '
+              '${output.summary.unchanged}',
+            ),
+          ],
+        ),
       ),
     ),
   );
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('textCompare.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 720;
-                  final left = _inputPanel(
-                    side: 'left',
-                    controller: _leftController,
-                    loadFile: _loadLeftFile,
-                    paste: _pasteLeft,
-                  );
-                  final right = _inputPanel(
-                    side: 'right',
-                    controller: _rightController,
-                    loadFile: _loadRightFile,
-                    paste: _pasteRight,
-                  );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      if (wide)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Expanded(child: left),
-                            const SizedBox(width: 16),
-                            Expanded(child: right),
-                          ],
-                        )
-                      else ...<Widget>[left, const SizedBox(height: 16), right],
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        key: const Key('text-compare-granularity'),
-                        initialValue: _granularity,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: _message('textCompare.granularityLabel'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: TextCompareGranularity.values
-                            .map(
-                              (granularity) => DropdownMenuItem<String>(
-                                value: granularity.slug,
-                                child: Text(
-                                  _message(
-                                    'textCompare.granularity.${granularity.slug}',
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(growable: false),
-                        onChanged: _isRunning ? null : _selectGranularity,
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(
-                        key: const Key('text-compare-submit'),
-                        onPressed: _isRunning ? null : _submit,
-                        child: Text(_message('textCompare.submitAction')),
-                      ),
-                      if (_error case final error?) ...<Widget>[
-                        const SizedBox(height: 24),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error,
-                            key: const Key('text-compare-error'),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (_notice case final notice?) ...<Widget>[
-                        const SizedBox(height: 16),
-                        Semantics(liveRegion: true, child: Text(notice)),
-                      ],
-                      if (_output case final output?) ...<Widget>[
-                        const SizedBox(height: 24),
-                        _result(output),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: <Widget>[
-                            OutlinedButton.icon(
-                              key: const Key('text-compare-copy'),
-                              onPressed: _isRunning ? null : _copy,
-                              icon: const Icon(Icons.copy),
-                              label: Text(_message('textCompare.copyAction')),
-                            ),
-                            OutlinedButton.icon(
-                              key: const Key('text-compare-save'),
-                              onPressed: _isRunning ? null : _save,
-                              icon: const Icon(Icons.save_alt),
-                              label: Text(_message('textCompare.saveAction')),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  );
-                },
+  /// The choices of the `text-compare-granularity` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _textCompareGranularityItems =>
+      TextCompareGranularity.values
+          .map(
+            (granularity) => DropdownMenuItem<String>(
+              value: granularity.slug,
+              child: Text(
+                _message('textCompare.granularity.${granularity.slug}'),
               ),
             ),
-          ),
-        ),
+          )
+          .toList(growable: false);
+
+  @override
+  Widget build(BuildContext context) {
+    return ToolPage(
+      title: _message('textCompare.pageTitle'),
+      maxWidth: BifrostSizes.readingMax,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 720;
+          final left = _inputPanel(
+            side: 'left',
+            controller: _leftController,
+            loadFile: _loadLeftFile,
+            paste: _pasteLeft,
+          );
+          final right = _inputPanel(
+            side: 'right',
+            controller: _rightController,
+            loadFile: _loadRightFile,
+            paste: _pasteRight,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: left),
+                    const SizedBox(width: BifrostSpace.s16),
+                    Expanded(child: right),
+                  ],
+                )
+              else ...<Widget>[
+                left,
+                const SizedBox(height: BifrostSpace.s16),
+                right,
+              ],
+              const SizedBox(height: BifrostSpace.s16),
+              DropdownButtonFormField<String>(
+                key: const Key('text-compare-granularity'),
+                initialValue: _granularity,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: _message('textCompare.granularityLabel'),
+                ),
+                items: _textCompareGranularityItems,
+                selectedItemBuilder: oneLineSelection(
+                  _textCompareGranularityItems,
+                ),
+                onChanged: _isRunning ? null : _selectGranularity,
+              ),
+              const SizedBox(height: BifrostSpace.s8),
+              ElevatedButton(
+                key: const Key('text-compare-submit'),
+                style: primaryActionStyle(context),
+                onPressed: _isRunning ? null : _submit,
+                child: Text(_message('textCompare.submitAction')),
+              ),
+              if (_error case final error?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s24),
+                FailureLine(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(error, key: const Key('text-compare-error')),
+                  ),
+                ),
+              ],
+              if (_notice case final notice?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s16),
+                Semantics(liveRegion: true, child: Text(notice)),
+              ],
+              if (_output case final output?) ...<Widget>[
+                const SizedBox(height: BifrostSpace.s24),
+                _result(output),
+                const SizedBox(height: BifrostSpace.s8),
+                Wrap(
+                  spacing: BifrostSpace.s8,
+                  runSpacing: BifrostSpace.s8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const Key('text-compare-copy'),
+                      onPressed: _isRunning ? null : _copy,
+                      icon: const Icon(Icons.copy),
+                      label: Text(_message('textCompare.copyAction')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('text-compare-save'),
+                      onPressed: _isRunning ? null : _save,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(_message('textCompare.saveAction')),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

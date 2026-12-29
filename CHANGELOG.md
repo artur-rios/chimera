@@ -7,6 +7,27 @@ Versioning and use tags in the form `vX.Y.Z`.
 
 ### Changed
 
+- The GUI has a new look, from the design system the other apps share: a
+  light and a dark theme, new type, shapes and colours on every page, and
+  the result of each tool in a panel of its own. Hashes, checksums, Base64,
+  tokens, identifiers, certificates and every other output that is code or
+  data are set in a monospace face.
+- The theme preference has a third choice, System, and it is now the
+  default: Chimera follows the light or dark appearance of your device until
+  you choose one. A light or dark choice you saved earlier is kept.
+- Home shows the tools as a grid of buttons that fills the width of the
+  window, with the brand mark beside the name (above it when the name would
+  not fit), and the theme and language preferences as two panels below it.
+  Every tool is still on home, in the same order.
+- A failure is marked with a glyph and a warning with another, as well as
+  with colour, so that neither depends on colour alone. A failed .NET build
+  or test run is shown as a failure, and a note that the data is synthetic
+  is shown as a warning.
+- Applying an update and cleaning build artifacts ask for confirmation in a
+  centred dialog, or in a sheet from the bottom of the window when it is
+  narrower than 600 pixels.
+- Chimera has its own icon on the web, on Linux and on Windows, and its
+  window is titled Chimera on Linux and Windows.
 - The `analyze-and-test` check also runs the ReportGenerator coverage test
   (it skipped there before) and builds the generated NuGet library, so it
   covers everything the `build-contract`, `cleanup-contract`,
@@ -15,6 +36,14 @@ Versioning and use tags in the form `vX.Y.Z`.
   and `accessibility-performance` are skipped when a change cannot affect
   them, and the Dart, Flutter and Playwright test runs use the check's CPU
   share when the build agent sets one.
+
+### Fixed
+
+- The title of a page is no longer cut off with an ellipsis in a window as
+  narrow as a phone's: a long title takes a second line.
+- The chosen value of a dropdown, such as the configuration of the .NET build
+  page, no longer overflows its field at the largest text size in a window as
+  narrow as 320 pixels: it ends in an ellipsis on one line.
 
 ## [0.1.3] - 2026-11-24
 

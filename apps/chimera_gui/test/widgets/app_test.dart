@@ -937,6 +937,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('json-csv-submit')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('json-csv-save')));
     await tester.tap(find.byKey(const Key('json-csv-save')));
     await tester.pumpAndSettle();
 
@@ -963,6 +964,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('json-csv-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('json-csv-save')));
       await tester.tap(find.byKey(const Key('json-csv-save')));
       await tester.pumpAndSettle();
 
@@ -3578,6 +3580,7 @@ void main() {
         find.byKey(const Key('text-compare-right-input')),
         right,
       );
+      await tester.ensureVisible(find.byKey(const Key('text-compare-submit')));
       await tester.tap(find.byKey(const Key('text-compare-submit')));
       await tester.pumpAndSettle();
 
@@ -4396,6 +4399,7 @@ void main() {
       await tester.tap(find.byKey(const Key('base64-decode-submit')));
       await tester.pumpAndSettle();
       expect(find.text('Output bytes: 2'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('base64-decode-save')));
       await tester.tap(find.byKey(const Key('base64-decode-save')));
       await tester.pumpAndSettle();
       expect(savedName, 'chimera-decoded.bin');
@@ -4409,6 +4413,7 @@ void main() {
       await tester.tap(find.byKey(const Key('base64-decode-mode-text')));
       await tester.tap(find.byKey(const Key('base64-decode-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('base64-decode-copy')));
       await tester.tap(find.byKey(const Key('base64-decode-copy')));
       await tester.pumpAndSettle();
       expect(copied, 'Hello');
@@ -4520,6 +4525,7 @@ void main() {
         expect(find.text('Image preview unavailable.'), findsOneWidget);
         expect(find.textContaining('private decoder detail'), findsNothing);
         expect(find.text('Output bytes: 8'), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const Key('base64-decode-save')));
         await tester.tap(find.byKey(const Key('base64-decode-save')));
         await tester.pumpAndSettle();
         expect(savedName, 'chimera-decoded.bin');
@@ -4781,6 +4787,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('base64-decode-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('base64-decode-copy')));
       await tester.tap(find.byKey(const Key('base64-decode-copy')));
       await tester.pumpAndSettle();
 
@@ -4975,6 +4982,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('base64-decode-submit')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('base64-decode-copy')));
       await tester.tap(find.byKey(const Key('base64-decode-copy')));
       await tester.pumpAndSettle();
       expect(

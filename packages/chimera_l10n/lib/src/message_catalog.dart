@@ -1010,6 +1010,7 @@ _catalogs = <String, Map<String, String>>{
     'theme.description':
         'Choose a light or dark appearance. This preference is stored locally.',
     'theme.label': 'Theme',
+    'theme.system': 'System',
     'theme.light': 'Light',
     'theme.dark': 'Dark',
     'theme.saving': 'Applying and saving theme…',
@@ -2690,6 +2691,7 @@ _catalogs = <String, Map<String, String>>{
     'theme.title': 'Aparência',
     'theme.description': 'Escolha uma aparência clara ou escura. Esta preferência é armazenada localmente.',
     'theme.label': 'Tema',
+    'theme.system': 'Sistema',
     'theme.light': 'Claro',
     'theme.dark': 'Escuro',
     'theme.saving': 'Aplicando e salvando o tema…',

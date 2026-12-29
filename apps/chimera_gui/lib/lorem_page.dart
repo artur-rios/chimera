@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_file_save.dart';
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef LoremOperationService =
     OperationService<LoremOperationRequest, LoremOutput>;
@@ -160,131 +164,124 @@ final class _LoremPageState extends State<LoremPage> {
     super.dispose();
   }
 
+  /// The choices of the `lorem-unit` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _loremUnitItems => [
+    for (final unit in ['words', 'sentences', 'paragraphs'])
+      DropdownMenuItem(value: unit, child: Text(_label(unit))),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: FocusTraversalGroup(
-              policy: ReadingOrderTraversalPolicy(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_label('semantics')),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: const Key('lorem-unit'),
-                    initialValue: _unit,
-                    decoration: InputDecoration(
-                      labelText: _label('unitLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      for (final unit in ['words', 'sentences', 'paragraphs'])
-                        DropdownMenuItem(
-                          value: unit,
-                          child: Text(_label(unit)),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null || value == _unit) return;
-                      setState(() {
-                        _unit = value;
-                        _invalidate();
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('lorem-count'),
-                    controller: _count,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: _label('countLabel'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_invalidate),
-                    onSubmitted: (_) => _generate(),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    key: const Key('lorem-generate'),
-                    onPressed: _busy ? null : _generate,
-                    child: Text(_label('generate')),
-                  ),
-                  if (_error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('lorem-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  if (_notice case final notice?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(notice, key: const Key('lorem-notice')),
-                    ),
-                  if (_output case final output?) ...[
-                    const SizedBox(height: 24),
-                    Focus(
-                      focusNode: _resultFocus,
-                      child: Semantics(
-                        key: const Key('lorem-result'),
-                        container: true,
-                        focusable: true,
-                        liveRegion: true,
-                        excludeSemantics: true,
-                        role: SemanticsRole.region,
-                        label: _label('resultLabel'),
-                        value: '${_label('success')} ${output.text}',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _label('resultLabel'),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 240),
-                              child: SingleChildScrollView(
-                                child: SelectableText(
-                                  output.text,
-                                  key: const Key('lorem-output'),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('lorem-copy'),
-                      onPressed: _busy ? null : _copy,
-                      icon: const Icon(Icons.copy),
-                      label: Text(_label('copy')),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('lorem-save'),
-                      onPressed: _busy ? null : _save,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(_label('save')),
-                    ),
-                  ],
-                ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_label('semantics')),
+          const SizedBox(height: BifrostSpace.s16),
+          DropdownButtonFormField<String>(
+            key: const Key('lorem-unit'),
+            isExpanded: true,
+            initialValue: _unit,
+            decoration: InputDecoration(labelText: _label('unitLabel')),
+            items: _loremUnitItems,
+            selectedItemBuilder: oneLineSelection(_loremUnitItems),
+            onChanged: (value) {
+              if (value == null || value == _unit) return;
+              setState(() {
+                _unit = value;
+                _invalidate();
+              });
+            },
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          TextField(
+            key: const Key('lorem-count'),
+            controller: _count,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(labelText: _label('countLabel')),
+            onChanged: (_) => setState(_invalidate),
+            onSubmitted: (_) => _generate(),
+          ),
+          const SizedBox(height: BifrostSpace.s16),
+          ElevatedButton(
+            key: const Key('lorem-generate'),
+            style: primaryActionStyle(context),
+            onPressed: _busy ? null : _generate,
+            child: Text(_label('generate')),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('lorem-error')),
               ),
             ),
-          ),
-        ),
+          ],
+          if (_notice case final notice?) ...[
+            const SizedBox(height: BifrostSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(notice, key: const Key('lorem-notice')),
+            ),
+          ],
+          if (_output case final output?) ...[
+            const SizedBox(height: BifrostSpace.s24),
+            Focus(
+              focusNode: _resultFocus,
+              child: Semantics(
+                key: const Key('lorem-result'),
+                container: true,
+                focusable: true,
+                liveRegion: true,
+                excludeSemantics: true,
+                role: SemanticsRole.region,
+                label: _label('resultLabel'),
+                value: '${_label('success')} ${output.text}',
+                child: ResultPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _label('resultLabel'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: BifrostSpace.s8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 240),
+                        child: SingleChildScrollView(
+                          child: SelectableText(
+                            output.text,
+                            key: const Key('lorem-output'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('lorem-copy'),
+              onPressed: _busy ? null : _copy,
+              icon: const Icon(Icons.copy),
+              label: Text(_label('copy')),
+            ),
+            const SizedBox(height: BifrostSpace.s8),
+            OutlinedButton.icon(
+              key: const Key('lorem-save'),
+              onPressed: _busy ? null : _save,
+              icon: const Icon(Icons.save_alt),
+              label: Text(_label('save')),
+            ),
+          ],
+        ],
       ),
     ),
   );

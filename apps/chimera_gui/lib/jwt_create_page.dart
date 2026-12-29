@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef JwtCreateOperationService =
     OperationService<JwtCreateOperationRequest, JwtCreateOutput>;
@@ -308,15 +313,14 @@ final class _JwtCreatePageState extends State<JwtCreatePage> {
           onChanged: _sourceChanged,
           decoration: InputDecoration(
             labelText: label,
-            border: const OutlineInputBorder(),
             alignLabelWithHint: true,
           ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: BifrostSpace.s8),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: BifrostSpace.s8,
+        runSpacing: BifrostSpace.s8,
         children: <Widget>[
           OutlinedButton.icon(
             key: Key('jwt-create-$field-file'),
@@ -335,128 +339,119 @@ final class _JwtCreatePageState extends State<JwtCreatePage> {
     ],
   );
 
+  /// The choices of the `jwt-create-algorithm` dropdown,
+  /// for its menu and its chosen value.
+  List<DropdownMenuItem<String>> get _jwtCreateAlgorithmItems =>
+      <DropdownMenuItem<String>>[
+        for (final algorithm in _algorithms)
+          DropdownMenuItem<String>(value: algorithm, child: Text(algorithm)),
+      ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_label('pageTitle'))),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                DropdownButtonFormField<String>(
-                  key: const Key('jwt-create-algorithm'),
-                  initialValue: _algorithm,
-                  decoration: InputDecoration(
-                    labelText: _label('algorithmLabel'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: <DropdownMenuItem<String>>[
-                    for (final algorithm in _algorithms)
-                      DropdownMenuItem<String>(
-                        value: algorithm,
-                        child: Text(algorithm),
-                      ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (value) {
-                          if (value == null) return;
-                          setState(() {
-                            _algorithm = value;
-                            _clearResult();
-                          });
-                        },
-                ),
-                const SizedBox(height: 16),
-                _editor(
-                  field: 'header',
-                  controller: _header,
-                  label: _label('headerLabel'),
-                  obscure: false,
-                ),
-                const SizedBox(height: 16),
-                _editor(
-                  field: 'claims',
-                  controller: _claims,
-                  label: _label('claimsLabel'),
-                  obscure: false,
-                ),
-                const SizedBox(height: 16),
-                _editor(
-                  field: 'key',
-                  controller: _key,
-                  label: _label('keyLabel'),
-                  obscure: true,
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  key: const Key('jwt-create-submit'),
-                  onPressed: _busy ? null : _create,
-                  child: Text(_label('submitAction')),
-                ),
-                if (_error case final error?) ...<Widget>[
-                  const SizedBox(height: 16),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      error,
-                      key: const Key('jwt-create-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ],
-                if (_notice case final notice?) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(notice, key: const Key('jwt-create-notice')),
-                  ),
-                ],
-                if (_output case final output?) ...<Widget>[
-                  const SizedBox(height: 24),
-                  Focus(
-                    focusNode: _resultFocus,
-                    child: Semantics(
-                      key: const Key('jwt-create-result'),
-                      container: true,
-                      focusable: true,
-                      liveRegion: true,
-                      excludeSemantics: true,
-                      role: SemanticsRole.region,
-                      label: _label('outputLabel'),
-                      value: _label('resultSuccess'),
-                      child: SelectableText(
-                        output.token,
-                        key: const Key('jwt-create-output'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('jwt-create-copy'),
-                    onPressed: _busy ? null : _copy,
-                    icon: const Icon(Icons.copy),
-                    label: Text(_label('copyAction')),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('jwt-create-save'),
-                    onPressed: _busy ? null : _save,
-                    icon: const Icon(Icons.save_alt),
-                    label: Text(_label('saveAction')),
-                  ),
-                ],
-              ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _label('pageTitle'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        DropdownButtonFormField<String>(
+          key: const Key('jwt-create-algorithm'),
+          initialValue: _algorithm,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: _label('algorithmLabel')),
+          items: _jwtCreateAlgorithmItems,
+          selectedItemBuilder: oneLineSelection(_jwtCreateAlgorithmItems),
+          onChanged: _busy
+              ? null
+              : (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _algorithm = value;
+                    _clearResult();
+                  });
+                },
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        _editor(
+          field: 'header',
+          controller: _header,
+          label: _label('headerLabel'),
+          obscure: false,
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        _editor(
+          field: 'claims',
+          controller: _claims,
+          label: _label('claimsLabel'),
+          obscure: false,
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        _editor(
+          field: 'key',
+          controller: _key,
+          label: _label('keyLabel'),
+          obscure: true,
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        ElevatedButton(
+          key: const Key('jwt-create-submit'),
+          style: primaryActionStyle(context),
+          onPressed: _busy ? null : _create,
+          child: Text(_label('submitAction')),
+        ),
+        if (_error case final error?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s16),
+          FailureLine(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(error, key: const Key('jwt-create-error')),
             ),
           ),
-        ),
-      ),
+        ],
+        if (_notice case final notice?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s12),
+          Semantics(
+            liveRegion: true,
+            child: Text(notice, key: const Key('jwt-create-notice')),
+          ),
+        ],
+        if (_output case final output?) ...<Widget>[
+          const SizedBox(height: BifrostSpace.s24),
+          Focus(
+            focusNode: _resultFocus,
+            child: Semantics(
+              key: const Key('jwt-create-result'),
+              container: true,
+              focusable: true,
+              liveRegion: true,
+              excludeSemantics: true,
+              role: SemanticsRole.region,
+              label: _label('outputLabel'),
+              value: _label('resultSuccess'),
+              child: ResultPanel(
+                child: SelectableText(
+                  output.token,
+                  key: const Key('jwt-create-output'),
+                  style: monoOf(context),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('jwt-create-copy'),
+            onPressed: _busy ? null : _copy,
+            icon: const Icon(Icons.copy),
+            label: Text(_label('copyAction')),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('jwt-create-save'),
+            onPressed: _busy ? null : _save,
+            icon: const Icon(Icons.save_alt),
+            label: Text(_label('saveAction')),
+          ),
+        ],
+      ],
     ),
   );
 }

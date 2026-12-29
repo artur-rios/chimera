@@ -1,9 +1,14 @@
 import 'dart:convert';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'result_panel.dart';
+import 'tool_page.dart';
 
 typedef JsonTableFilePicker = Future<String?> Function();
 
@@ -109,80 +114,66 @@ final class _JsonTablePageState extends State<JsonTablePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_message('jsonTable.pageTitle'))),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: const Key('json-table-input'),
-                    controller: _inputController,
-                    minLines: 5,
-                    maxLines: 14,
-                    decoration: InputDecoration(
-                      labelText: _message('jsonTable.inputLabel'),
-                      alignLabelWithHint: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('json-table-file'),
-                    onPressed: _isRunning ? null : _loadFile,
-                    icon: const Icon(Icons.file_open),
-                    label: Text(_message('jsonTable.fileAction')),
-                  ),
-                  CheckboxListTile(
-                    key: const Key('json-table-row-numbers'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_message('jsonTable.rowNumbersLabel')),
-                    value: _includeRowNumbers,
-                    onChanged: _isRunning
-                        ? null
-                        : (value) => setState(
-                            () => _includeRowNumbers = value ?? false,
-                          ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    key: const Key('json-table-submit'),
-                    onPressed: _isRunning ? null : _submit,
-                    child: Text(_message('jsonTable.submitAction')),
-                  ),
-                  if (_error case final error?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error,
-                        key: const Key('json-table-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_output case final output?) ...<Widget>[
-                    const SizedBox(height: 24),
-                    _JsonTableResult(
-                      output: output,
-                      rowNumberLabel: _message('jsonTable.rowNumberLabel'),
-                      rowCountLabel: _message('jsonTable.rowCountLabel'),
-                      emptyLabel: _message('jsonTable.emptyResult'),
-                      noColumnsLabel: _message('jsonTable.noColumnsResult'),
-                    ),
-                  ],
-                ],
-              ),
+    return ToolPage(
+      title: _message('jsonTable.pageTitle'),
+      maxWidth: BifrostSizes.readingMax,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            key: const Key('json-table-input'),
+            controller: _inputController,
+            minLines: 5,
+            maxLines: 14,
+            decoration: InputDecoration(
+              labelText: _message('jsonTable.inputLabel'),
+              alignLabelWithHint: true,
             ),
           ),
-        ),
+          const SizedBox(height: BifrostSpace.s8),
+          OutlinedButton.icon(
+            key: const Key('json-table-file'),
+            onPressed: _isRunning ? null : _loadFile,
+            icon: const Icon(Icons.file_open),
+            label: Text(_message('jsonTable.fileAction')),
+          ),
+          CheckboxListTile(
+            key: const Key('json-table-row-numbers'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(_message('jsonTable.rowNumbersLabel')),
+            value: _includeRowNumbers,
+            onChanged: _isRunning
+                ? null
+                : (value) =>
+                      setState(() => _includeRowNumbers = value ?? false),
+          ),
+          const SizedBox(height: BifrostSpace.s8),
+          ElevatedButton(
+            key: const Key('json-table-submit'),
+            style: primaryActionStyle(context),
+            onPressed: _isRunning ? null : _submit,
+            child: Text(_message('jsonTable.submitAction')),
+          ),
+          if (_error case final error?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            FailureLine(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error, key: const Key('json-table-error')),
+              ),
+            ),
+          ],
+          if (_output case final output?) ...<Widget>[
+            const SizedBox(height: BifrostSpace.s24),
+            _JsonTableResult(
+              output: output,
+              rowNumberLabel: _message('jsonTable.rowNumberLabel'),
+              rowCountLabel: _message('jsonTable.rowCountLabel'),
+              emptyLabel: _message('jsonTable.emptyResult'),
+              noColumnsLabel: _message('jsonTable.noColumnsResult'),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -209,39 +200,51 @@ final class _JsonTableResult extends StatelessWidget {
     if (table.rows.isEmpty) {
       return Semantics(
         liveRegion: true,
-        child: Text(emptyLabel, key: const Key('json-table-result')),
+        child: ResultPanel(
+          child: Text(emptyLabel, key: const Key('json-table-result')),
+        ),
       );
     }
     if (table.columns.isEmpty && !table.includeRowNumbers) {
       return Semantics(
         liveRegion: true,
-        child: Text(
-          '$noColumnsLabel $rowCountLabel: ${table.rows.length}',
-          key: const Key('json-table-result'),
+        child: ResultPanel(
+          child: Text(
+            '$noColumnsLabel $rowCountLabel: ${table.rows.length}',
+            key: const Key('json-table-result'),
+          ),
         ),
       );
     }
+    // The table scrolls sideways inside its panel; the page does not. Its
+    // headers take the theme's table heading style, its cells (data) the
+    // mono.
+    final mono = monoOf(context);
     return Semantics(
       liveRegion: true,
-      child: SingleChildScrollView(
-        key: const Key('json-table-result'),
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columns: <DataColumn>[
-            if (table.includeRowNumbers)
-              DataColumn(label: Text(rowNumberLabel)),
-            for (final column in table.columns) DataColumn(label: Text(column)),
-          ],
-          rows: <DataRow>[
-            for (var rowIndex = 0; rowIndex < table.rows.length; rowIndex++)
-              DataRow(
-                cells: <DataCell>[
-                  if (table.includeRowNumbers)
-                    DataCell(Text('${rowIndex + 1}')),
-                  for (final cell in table.rows[rowIndex]) DataCell(Text(cell)),
-                ],
-              ),
-          ],
+      child: ResultPanel(
+        child: SingleChildScrollView(
+          key: const Key('json-table-result'),
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columns: <DataColumn>[
+              if (table.includeRowNumbers)
+                DataColumn(label: Text(rowNumberLabel)),
+              for (final column in table.columns)
+                DataColumn(label: Text(column)),
+            ],
+            rows: <DataRow>[
+              for (var rowIndex = 0; rowIndex < table.rows.length; rowIndex++)
+                DataRow(
+                  cells: <DataCell>[
+                    if (table.includeRowNumbers)
+                      DataCell(Text('${rowIndex + 1}', style: mono)),
+                    for (final cell in table.rows[rowIndex])
+                      DataCell(Text(cell, style: mono)),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

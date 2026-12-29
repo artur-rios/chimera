@@ -9,7 +9,7 @@ final class ThemePreferenceController extends ChangeNotifier {
 
   final PreferenceGateway _gateway;
 
-  ThemeMode _mode = ThemeMode.light;
+  ThemeMode _mode = ThemeMode.system;
   ThemePreferenceStatus _status = ThemePreferenceStatus.idle;
   Future<void> _pendingWrites = Future<void>.value();
   int _generation = 0;
@@ -37,13 +37,13 @@ final class ThemePreferenceController extends ChangeNotifier {
       onSuccess: (stored) {
         _mode = switch (stored) {
           'dark' => ThemeMode.dark,
-          'light' || null => ThemeMode.light,
-          _ => ThemeMode.light,
+          'light' => ThemeMode.light,
+          _ => ThemeMode.system,
         };
         _status = ThemePreferenceStatus.idle;
       },
       onFailure: (_) {
-        _mode = ThemeMode.light;
+        _mode = ThemeMode.system;
         _status = ThemePreferenceStatus.notSaved;
       },
     );
@@ -51,16 +51,16 @@ final class ThemePreferenceController extends ChangeNotifier {
   }
 
   Future<void> select(ThemeMode mode) async {
-    if (mode != ThemeMode.light && mode != ThemeMode.dark) {
-      throw ArgumentError.value(mode, 'mode', 'must be light or dark');
-    }
-
     final generation = ++_generation;
     _mode = mode;
     _status = ThemePreferenceStatus.saving;
     notifyListeners();
 
-    final value = mode == ThemeMode.dark ? 'dark' : 'light';
+    final value = switch (mode) {
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+    };
     final write = _pendingWrites.then((_) => _write(value));
     _pendingWrites = write.then<void>((_) {});
     final result = await write;

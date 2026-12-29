@@ -1,8 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:chimera_core/chimera_core.dart';
 import 'package:chimera_l10n/chimera_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dotnet_project_runtime.dart';
+import 'tool_page.dart';
 
 final class DotnetProjectPage extends StatefulWidget {
   const DotnetProjectPage({super.key, this.localeTag = 'en', this.service});
@@ -53,65 +55,60 @@ final class _DotnetProjectPageState extends State<DotnetProjectPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_message('dotnetProject.title'))),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(_message('scaffold.description')),
-              TextField(
-                key: const Key('dotnet-project-name'),
-                controller: _name,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: _message('dotnetProject.name'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('dotnet-project-parent'),
-                controller: _parent,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: _message('dotnetProject.parent'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                key: const Key('dotnet-project-nuget'),
-                value: _nuget,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _nuget = value;
-                        _result = null;
-                      }),
-                title: Text(_message('dotnetProject.nuget')),
-                subtitle: Text(_message('dotnetProject.minimal')),
-              ),
-              FilledButton(
-                key: const Key('dotnet-project-create'),
-                onPressed: _busy ? null : _create,
-                child: Text(
-                  _message(_busy ? 'scaffold.working' : 'dotnetProject.create'),
-                ),
-              ),
-              if (_result != null) ...[
-                const SizedBox(height: 16),
-                Semantics(
-                  liveRegion: true,
-                  child: SelectionArea(child: Text(_result!)),
-                ),
-              ],
-            ],
+  Widget build(BuildContext context) => ToolPage(
+    title: _message('dotnetProject.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_message('scaffold.description')),
+        const SizedBox(height: BifrostSpace.s16),
+        TextField(
+          key: const Key('dotnet-project-name'),
+          controller: _name,
+          enabled: !_busy,
+          decoration: InputDecoration(
+            labelText: _message('dotnetProject.name'),
           ),
         ),
-      ),
+        const SizedBox(height: BifrostSpace.s12),
+        TextField(
+          key: const Key('dotnet-project-parent'),
+          controller: _parent,
+          enabled: !_busy,
+          decoration: InputDecoration(
+            labelText: _message('dotnetProject.parent'),
+          ),
+        ),
+        const SizedBox(height: BifrostSpace.s12),
+        SwitchListTile(
+          key: const Key('dotnet-project-nuget'),
+          contentPadding: EdgeInsets.zero,
+          value: _nuget,
+          onChanged: _busy
+              ? null
+              : (value) => setState(() {
+                  _nuget = value;
+                  _result = null;
+                }),
+          title: Text(_message('dotnetProject.nuget')),
+          subtitle: Text(_message('dotnetProject.minimal')),
+        ),
+        const SizedBox(height: BifrostSpace.s16),
+        FilledButton(
+          key: const Key('dotnet-project-create'),
+          onPressed: _busy ? null : _create,
+          child: Text(
+            _message(_busy ? 'scaffold.working' : 'dotnetProject.create'),
+          ),
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: BifrostSpace.s16),
+          Semantics(
+            liveRegion: true,
+            child: SelectionArea(child: Text(_result!)),
+          ),
+        ],
+      ],
     ),
   );
 }
