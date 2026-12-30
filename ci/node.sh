@@ -5,7 +5,8 @@
 # packages/chimera_core/test/lorem_web_boundary_test.dart runs compiled JavaScript with node. The GitHub runner
 # had Node already; the .NET SDK image has none, and a check may run as a user that cannot install packages, so
 # Node is fetched from nodejs.org, pinned by version and by checksum (its SHASUMS256.txt), and unpacked into a
-# directory of its own. It is Node 24, the major the workflows used (setup-node 24) and the Playwright image has.
+# directory of its own. It is Node 26, the line the pin below follows; the workflows this replaced used Node 24
+# (setup-node 24).
 # A node that is already there is used.
 #
 # Renovate follows the version (the comment above it), not the checksums: when it moves the version, copy the two
