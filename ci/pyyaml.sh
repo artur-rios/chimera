@@ -12,8 +12,8 @@
 # Renovate follows the version (the comment above it), not the checksum: when it moves the version, copy the
 # sdist's sha256 from https://pypi.org/project/PyYAML/#files by hand.
 # renovate: datasource=pypi depName=PyYAML
-PYYAML_VERSION=6.0.3
-PYYAML_SHA256=d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f
+PYYAML_VERSION=6.0.5
+PYYAML_SHA256=0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4
 
 ensure_pyyaml() {
   if python3 -c 'import yaml' >/dev/null 2>&1; then

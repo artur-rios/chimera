@@ -11,7 +11,7 @@
 # Renovate follows the version (the comment above it), not the checksums: when it moves the version, copy the two
 # linux-*.tar.gz lines of https://nodejs.org/dist/v<version>/SHASUMS256.txt into this file by hand.
 # renovate: datasource=node-version depName=node
-NODE_VERSION=24.22.1
+NODE_VERSION=26.15.1
 
 ensure_node() {
   if command -v node >/dev/null 2>&1; then
@@ -22,10 +22,10 @@ ensure_node() {
   case $(uname -m) in
     x86_64)
       arch=x64
-      sha256=eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c ;;
+      sha256=1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd ;;
     aarch64)
       arch=arm64
-      sha256=33c37be234ba8bee041961047b19160f4d7d0f164e8e246f78bdd10feff148b3 ;;
+      sha256=445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5 ;;
     *)
       echo "ci/node.sh: no node on the PATH, and no pinned build for $(uname -m)" >&2
       return 1 ;;

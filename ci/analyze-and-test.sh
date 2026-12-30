@@ -47,7 +47,7 @@ dart run melos run test:deployment 2>&1 | tee evidence/deployment-tests.txt
 # ReportGenerator on PATH: without it the package suites' real-coverage test
 # (dotnet_test_integration_test.dart) skips.
 # renovate: datasource=nuget depName=dotnet-reportgenerator-globaltool
-REPORTGENERATOR_VERSION=5.6.1
+REPORTGENERATOR_VERSION=5.6.5
 if [ ! -x .dotnet-test-tools/reportgenerator ]; then
   dotnet tool install dotnet-reportgenerator-globaltool --version "$REPORTGENERATOR_VERSION" \
     --tool-path .dotnet-test-tools

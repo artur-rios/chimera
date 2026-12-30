@@ -22,11 +22,11 @@
 
 checks:
   analyze-and-test:                      # format, analyze, boundaries, Dart and contract tests, Dart coverage
-    image: mcr.microsoft.com/dotnet/sdk:10.0.402@sha256:747cbade5bfd918a175ac32f8f1d931edec2c7d0d5397a3de72eaef1ac1f66d2
+    image: mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
     run: ci/analyze-and-test.sh
     archive: "evidence/unit-tests.txt,evidence/deployment-tests.txt,coverage/dart/lcov.info"
   browser-tests:                         # the release web build in Chromium, Firefox and WebKit (Playwright)
-    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
     run: ci/browser-tests.sh
     paths: ["apps/chimera_gui/**", "packages/**", "tests/web/**", "tests/fixtures/**", "**/pubspec*",
             "ci/browser-tests.sh", "ci/flutter-env.sh"]
@@ -36,7 +36,7 @@ checks:
     paths: ["apps/chimera_gui/**", "apps/chimera_cli/**", "packages/**", "tests/fixtures/**", "**/pubspec*",
             "tool/run_native_gui_tests.dart", "ci/native-linux.sh", "ci/apt-packages.sh", "ci/flutter-env.sh"]
   container:                             # the web image builds and answers its health contract
-    image: docker:29.7.2-cli@sha256:3f4743208d2338c934d7b8bcfbe1bb54c0b2355c510ad5e0f31c0c4a54bd704e
+    image: docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
     run: ci/container.sh
     docker: true                         # the CI engine's socket: the image is built and run by it
     paths: ["apps/chimera_gui/**", "packages/**", "**/pubspec*", "deploy/web/**", ".dockerignore",
@@ -60,7 +60,7 @@ branchPolicy:
 # before anything is published (the old release-artifacts.yml's validate-artifacts).
 release:
   build:
-    image: mcr.microsoft.com/dotnet/sdk:10.0.402@sha256:747cbade5bfd918a175ac32f8f1d931edec2c7d0d5397a3de72eaef1ac1f66d2
+    image: mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
     run: ci/release-build.sh             # verify, build, package, sidecars, install smoke (root: apt and dpkg)
     files: ["dist/linux/*"]
   windows:
