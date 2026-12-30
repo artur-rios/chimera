@@ -125,7 +125,7 @@ String fingerprint(List<int> bytes) {
   return (word(16), word(20));
 }
 
-/// The fingerprints of the icons `flutter create` writes (Flutter 3.50.1's
+/// The fingerprints of the icons `flutter create` writes (Flutter 3.50.4's
 /// templates): none may remain in the application.
 const flutterPlaceholders = {
   // web/favicon.png

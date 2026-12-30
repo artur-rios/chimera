@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: 3.50.1
+  FLUTTER_VERSION: 3.50.4
   RELEASE_TAG: ${{ inputs.tag }}
 
 concurrency:
@@ -68,7 +68,7 @@ jobs:
             -CliExecutable build/cli/windows/chimera.exe `
             -OutputDirectory dist/windows
           dart run tool/write_checksums.dart dist/windows --version $version --repository $env:GITHUB_REPOSITORY
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: chimera-windows-packages
           path: |

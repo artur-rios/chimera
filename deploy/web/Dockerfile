@@ -1,10 +1,10 @@
-FROM debian:12.15-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS build
+FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS build
 
 # Renovate bumps the version, not the checksum: copy FLUTTER_SHA256 from Flutter's releases_linux.json with it,
 # and the same two lines in ci/flutter-env.sh.
 # renovate: datasource=github-tags depName=flutter/flutter versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
-ARG FLUTTER_VERSION=3.50.1
-ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+ARG FLUTTER_VERSION=3.50.4
+ARG FLUTTER_SHA256=42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates curl git xz-utils \
@@ -36,7 +36,7 @@ RUN flutter build web \
       --dart-define="CHIMERA_RELEASE_REPOSITORY=${CHIMERA_RELEASE_REPOSITORY}" \
       --dart-define="CHIMERA_UPDATE_CHANNEL=${CHIMERA_UPDATE_CHANNEL}"
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS runtime
 
 ARG YGG_ENVIRONMENT=local
 LABEL io.chimera.environment=$YGG_ENVIRONMENT

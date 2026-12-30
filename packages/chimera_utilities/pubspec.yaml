@@ -8,22 +8,22 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
-  archive: 4.7.1
-  asn1lib: 1.6.8
+  archive: 4.8.3
+  asn1lib: 1.6.9
   characters: 1.4.1
   crypto: 3.0.8
-  csv: 8.0.0
+  csv: 9.0.0
   diff_match_patch: 0.4.1
-  image: 4.13.1
+  image: 4.15.1
   intl: ^0.20.3
-  jose: 0.3.5+2
+  jose: 0.3.8
   meta: ^1.19.0
   qr: 4.0.1
   timezone: ^0.11.2
-  uuid: 4.6.0
+  uuid: 4.7.0
   x509: 0.2.4+3
-  xml: 7.1.0
-  yaml_writer: 2.1.0
+  xml: 7.4.0
+  yaml_writer: 2.1.1
   zxing2: 0.2.4
 
 dev_dependencies:
