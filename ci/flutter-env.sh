@@ -25,7 +25,7 @@ if [ ! -x "$FLUTTER_SDK_DIR/bin/flutter" ]; then
   echo "$FLUTTER_SHA256  $_flutter_work/flutter.tar.xz" | sha256sum --check --strict -
   # Without ownership: as root, tar would keep the archive's owner, and git then refuses the SDK's own
   # checkout as "dubious ownership". The Playwright and .NET SDK images have no xz, so there Python's
-  # tarfile unpacks it (its "data" filter drops the owner too); the .NET checks source ci/python.sh first.
+  # tarfile unpacks it (its "data" filter drops the owner too); those checks source ci/python.sh first.
   if command -v xz >/dev/null 2>&1; then
     tar -xJf "$_flutter_work/flutter.tar.xz" --no-same-owner -C "$_flutter_work"
   else

@@ -14,6 +14,11 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Flutter's archive is a .tar.xz, and Playwright's image has no xz; since 1.66 it has no python3 either, which
+# ci/flutter-env.sh used in its place. So the interpreter is fetched, as in the .NET SDK image's checks.
+# shellcheck source=ci/python.sh
+source ci/python.sh
+ensure_python3
 # shellcheck source=ci/flutter-env.sh
 source ci/flutter-env.sh
 

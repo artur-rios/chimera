@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Sourced by the scripts under ci/ that run in the .NET SDK image (not run on its own): makes sure `python3` is on
-# the PATH.
+# Sourced by the scripts under ci/ that run in the .NET SDK image or in Playwright's (not run on its own): makes sure
+# `python3` is on the PATH.
 #
-# They need Flutter's SDK, a .tar.xz archive, and the pinned .NET SDK image has neither xz nor python3 (the GitHub
+# They need Flutter's SDK, a .tar.xz archive, and those pinned images have neither xz nor python3 (the GitHub
 # runner had both); analyze-and-test and the release build also run the Yggdrasil contract test, a Python script. A
 # check may run as a user that cannot install packages, so the interpreter is fetched instead: a relocatable CPython
 # build from astral-sh/python-build-standalone, pinned by release and by checksum, unpacked into a directory of its
